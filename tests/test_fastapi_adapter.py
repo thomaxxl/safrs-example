@@ -8,8 +8,9 @@ from urllib.parse import quote
 import pytest
 
 import safrs
+from safrs.runtime import bind_db
 from safrs.api_methods import duplicate
-from safrs import SAFRSBase
+from safrs import SAFRSBase, jsonapi_filter_fields
 from safrs import tx
 from safrs.errors import (
     GenericError,
@@ -110,6 +111,10 @@ class FastThing(SAFRSBase, Base):
         if not name:
             raise ValidationError("name is required")
         return {"name": name}
+
+    @jsonapi_rpc(http_methods=["POST"])
+    def send_required(self, email: str) -> dict[str, str]:
+        return {"email": email}
 
 
 class FastClientIdThing(SAFRSBase, Base):
@@ -242,13 +247,14 @@ def fastapi_client() -> Generator[TestClient, None, None]:
             finally:
                 Session.remove()
 
-        api = SafrsFastAPI(app)
+        api = SafrsFastAPI(app, app_db=safrs.DB)
         app.state.safrs_api = api
         api.expose_object(FastThing)
         api.expose_object(FastAuthor)
         api.expose_object(FastBook)
 
-        with TestClient(app) as client:
+        # Direct handler calls in the test thread also need this adapter’s SQLite binding.
+        with api.runtime_context(), TestClient(app) as client:
             yield client
     finally:
         Session.remove()
@@ -272,6 +278,18 @@ def test_fastapi_expose_object_rejects_method_decorators() -> None:
     api = SafrsFastAPI(FastAPI())
     with pytest.raises(NotImplementedError):
         api.expose_object(Visible, method_decorators=[lambda f: f])
+
+
+def test_fastapi_expose_object_rejects_model_decorators() -> None:
+    class Decorated:
+        decorators = [lambda f: f]
+
+    api = SafrsFastAPI(FastAPI())
+    with pytest.raises(
+        NotImplementedError,
+        match=r"FastAPI does not support Model\.decorators",
+    ):
+        api.expose_object(Decorated)
 
 
 def test_fastapi_expose_object_relationship_routes_use_resolved_relationships(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -408,7 +426,7 @@ def test_fastapi_post_nonstandard_client_generated_id_is_validated_and_mapped() 
 
     try:
         app = FastAPI()
-        api = SafrsFastAPI(app)
+        api = SafrsFastAPI(app, app_db=safrs.DB)
         api.expose_object(FastLegacyIdThing)
 
         with TestClient(app, raise_server_exceptions=False) as client:
@@ -462,7 +480,8 @@ def test_s_post_accepts_explicit_pk_columns_for_client_generated_composite_id() 
     Base.metadata.create_all(engine)
 
     try:
-        created = FastCompositeIdThing._s_post(None, country="US", city="Austin", name="capital")
+        with bind_db(safrs.DB):
+            created = FastCompositeIdThing._s_post(None, country="US", city="Austin", name="capital")
         Session.flush()
         assert created.country == "US"
         assert created.city == "Austin"
@@ -824,7 +843,6 @@ def test_fastapi_model_tag_description_uses_only_direct_model_docstring() -> Non
 
 def test_fastapi_uow_dependency_commit_and_rollback(monkeypatch: pytest.MonkeyPatch) -> None:
     app = FastAPI()
-    api = SafrsFastAPI(app)
     calls = {"commit": 0, "rollback": 0}
 
     class Session:
@@ -834,7 +852,7 @@ def test_fastapi_uow_dependency_commit_and_rollback(monkeypatch: pytest.MonkeyPa
         def rollback(self) -> None:
             calls["rollback"] += 1
 
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    api = SafrsFastAPI(app, app_db=SimpleNamespace(session=Session()))
 
     class CommitModel:
         db_commit = True
@@ -847,36 +865,31 @@ def test_fastapi_uow_dependency_commit_and_rollback(monkeypatch: pytest.MonkeyPa
     api._note_write(CommitModel)
     with pytest.raises(StopIteration):
         next(post_dep)
-    assert calls["commit"] == 1
-    assert calls["rollback"] == 0
+    assert calls == {"commit": 1, "rollback": 0}
 
     post_no_commit_dep = api._safrs_uow_dependency(_request_with_method("POST"))
     next(post_no_commit_dep)
     api._note_write(NoCommitModel)
     with pytest.raises(StopIteration):
         next(post_no_commit_dep)
-    assert calls["commit"] == 1
-    assert calls["rollback"] == 1
+    assert calls == {"commit": 1, "rollback": 1}
 
     get_dep = api._safrs_uow_dependency(_request_with_method("GET"))
     next(get_dep)
     with pytest.raises(StopIteration):
         next(get_dep)
-    assert calls["commit"] == 1
-    assert calls["rollback"] == 2
+    assert calls == {"commit": 1, "rollback": 2}
 
     error_dep = api._safrs_uow_dependency(_request_with_method("POST"))
     next(error_dep)
     api._note_write(CommitModel)
     with pytest.raises(RuntimeError):
         error_dep.throw(RuntimeError("boom"))
-    assert calls["commit"] == 1
-    assert calls["rollback"] == 3
+    assert calls == {"commit": 1, "rollback": 3}
 
 
 def test_fastapi_uow_dependency_rolls_back_on_exception(monkeypatch: pytest.MonkeyPatch) -> None:
     app = FastAPI()
-    api = SafrsFastAPI(app)
     calls = {"commit": 0, "rollback": 0}
 
     class Session:
@@ -886,7 +899,7 @@ def test_fastapi_uow_dependency_rolls_back_on_exception(monkeypatch: pytest.Monk
         def rollback(self) -> None:
             calls["rollback"] += 1
 
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    api = SafrsFastAPI(app, app_db=SimpleNamespace(session=Session()))
 
     class CommitModel:
         db_commit = True
@@ -894,7 +907,6 @@ def test_fastapi_uow_dependency_rolls_back_on_exception(monkeypatch: pytest.Monk
     dep = api._safrs_uow_dependency(_request_with_method("POST"))
     next(dep)
     api._note_write(CommitModel)
-
     with pytest.raises(RuntimeError):
         dep.throw(RuntimeError("boom"))
 
@@ -904,7 +916,6 @@ def test_fastapi_uow_dependency_rolls_back_on_exception(monkeypatch: pytest.Monk
 
 def test_fastapi_uow_dependency_rolls_back_when_commit_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     app = FastAPI()
-    api = SafrsFastAPI(app)
     calls = {"commit": 0, "rollback": 0}
 
     class Session:
@@ -915,7 +926,7 @@ def test_fastapi_uow_dependency_rolls_back_when_commit_fails(monkeypatch: pytest
         def rollback(self) -> None:
             calls["rollback"] += 1
 
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    api = SafrsFastAPI(app, app_db=SimpleNamespace(session=Session()))
 
     class CommitModel:
         db_commit = True
@@ -932,7 +943,6 @@ def test_fastapi_uow_dependency_rolls_back_when_commit_fails(monkeypatch: pytest
 
 def test_tx_note_write_updates_fastapi_uow_state(monkeypatch: pytest.MonkeyPatch) -> None:
     app = FastAPI()
-    api = SafrsFastAPI(app)
     calls = {"commit": 0, "rollback": 0}
 
     class Session:
@@ -942,7 +952,7 @@ def test_tx_note_write_updates_fastapi_uow_state(monkeypatch: pytest.MonkeyPatch
         def rollback(self) -> None:
             calls["rollback"] += 1
 
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    api = SafrsFastAPI(app, app_db=SimpleNamespace(session=Session()))
 
     class CommitModel:
         db_commit = True
@@ -956,8 +966,7 @@ def test_tx_note_write_updates_fastapi_uow_state(monkeypatch: pytest.MonkeyPatch
     tx.note_write(CommitModel)
     with pytest.raises(StopIteration):
         next(dep)
-    assert calls["commit"] == 1
-    assert calls["rollback"] == 0
+    assert calls == {"commit": 1, "rollback": 0}
     assert tx.in_request() is False
 
     dep_no_commit = api._safrs_uow_dependency(_request_with_method("POST"))
@@ -966,14 +975,12 @@ def test_tx_note_write_updates_fastapi_uow_state(monkeypatch: pytest.MonkeyPatch
     tx.note_write(NoCommitModel)
     with pytest.raises(StopIteration):
         next(dep_no_commit)
-    assert calls["commit"] == 1
-    assert calls["rollback"] == 1
+    assert calls == {"commit": 1, "rollback": 1}
     assert tx.in_request() is False
 
 
 def test_fastapi_cleanup_session_can_be_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
     app = FastAPI()
-    api = SafrsFastAPI(app, cleanup_session=False)
     calls = {"remove": 0}
 
     class Session:
@@ -985,7 +992,8 @@ def test_fastapi_cleanup_session_can_be_disabled(monkeypatch: pytest.MonkeyPatch
         def remove(self) -> None:
             calls["remove"] += 1
 
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    api = SafrsFastAPI(app, cleanup_session=False, app_db=SimpleNamespace(session=Session()))
+
     dep = api._safrs_uow_dependency(_request_with_method("GET"))
     next(dep)
     with pytest.raises(StopIteration):
@@ -1026,6 +1034,12 @@ def test_fastapi_include_and_relationship_sort_pagination(fastapi_client: TestCl
     assert "included" in payload
     assert any(item["type"] == "FastAuthor" for item in payload["included"])
 
+    wildcard_collection = fastapi_client.get("/FastBooks", params={"include": "+all"})
+    assert wildcard_collection.status_code == 200
+    wildcard_payload = wildcard_collection.json()
+    assert "included" in wildcard_payload
+    assert any(item["type"] == "FastAuthor" for item in wildcard_payload["included"])
+
     rel = fastapi_client.get("/FastAuthors/1/books?sort=-title&page[limit]=2")
     assert rel.status_code == 200
     rel_data = rel.json()["data"]
@@ -1041,9 +1055,49 @@ def test_fastapi_collection_sort_pagination_and_filter_bracket(fastapi_client: T
     assert sorted_page_2.status_code == 200
     assert sorted_page_2.json()["data"][0]["attributes"]["name"] == "alpha"
 
+    id_filter = fastapi_client.get("/FastThings?filter[id]=1")
+    assert id_filter.status_code == 200
+    assert [row["id"] for row in id_filter.json()["data"]] == ["1"]
+
     invalid_filter = fastapi_client.get("/FastThings?filter[invalid]=1")
-    assert invalid_filter.status_code == 200
-    assert invalid_filter.json()["data"] == []
+    assert invalid_filter.status_code == 400
+    assert invalid_filter.json()["errors"][0]["status"] == "400"
+
+    invalid_filters = [
+        {"filter": "1"},
+        {"filter": "[]"},
+        {"filter": '[{"name":"name","op":"eq","val":"alpha"},null]'},
+        {"filter": '{"name":"name","op":"in","val":"alpha"}'},
+        {"filter[]": "alpha"},
+        {"filter[name]": ""},
+    ]
+    for params in invalid_filters:
+        response = fastapi_client.get("/FastThings", params=params)
+        assert response.status_code == 400
+        error = response.json()["errors"][0]
+        assert error["status"] == "400"
+        assert error["detail"]
+
+
+def test_fastapi_collection_route_uses_shared_model_s_get(
+    fastapi_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    called: dict[str, Any] = {}
+
+    def fake_s_get(cls: type[FastThing]) -> Any:
+        from safrs.jsonapi_context import maybe_jsonapi_context
+
+        context = maybe_jsonapi_context()
+        called["filter[name]"] = None if context is None else context.query_params.get("filter[name]")
+        return cls.query.filter_by(name=called["filter[name]"])
+
+    monkeypatch.setattr(FastThing, "_s_get", classmethod(fake_s_get))
+    response = fastapi_client.get("/FastThings?filter[name]=beta")
+
+    assert response.status_code == 200
+    assert called["filter[name]"] == "beta"
+    assert [row["attributes"]["name"] for row in response.json()["data"]] == ["beta"]
 
 
 def test_fastapi_validation_errors_for_post_and_patch(fastapi_client: TestClient) -> None:
@@ -1173,7 +1227,7 @@ def test_fastapi_expose_object_dependencies_enforced() -> None:
         safrs.DB = original_db
 
 
-def test_fastapi_rpc_write_methods_use_write_dependencies() -> None:
+def test_fastapi_rpc_methods_use_configured_dependencies() -> None:
     original_db = safrs.DB
     engine = create_engine(
         "sqlite://",
@@ -1185,7 +1239,6 @@ def test_fastapi_rpc_write_methods_use_write_dependencies() -> None:
 
     class FastProtectedRPC(SAFRSBase, Base):
         __tablename__ = "FastProtectedRPC"
-        decorators = [object()]
 
         id = Column(Integer, primary_key=True)
 
@@ -1198,12 +1251,28 @@ def test_fastapi_rpc_write_methods_use_write_dependencies() -> None:
 
     try:
         app = FastAPI()
+
+        def require_auth(request: Request) -> None:
+            if request.headers.get("x-test-auth") != "ok":
+                raise HTTPException(status_code=401, detail="Unauthorized")
+
         api = SafrsFastAPI(app)
-        api.expose_object(FastProtectedRPC)
+        api.expose_object(
+            FastProtectedRPC,
+            dependencies=[Depends(require_auth)],
+        )
 
         with TestClient(app) as client:
             route = f"/{FastProtectedRPC._s_collection_name}/ping"
-            get_response = client.get(route, params={"value": "ok"})
+
+            unauthorized_get = client.get(route, params={"value": "blocked"})
+            assert unauthorized_get.status_code == 401
+
+            get_response = client.get(
+                route,
+                headers={"x-test-auth": "ok"},
+                params={"value": "ok"},
+            )
             assert get_response.status_code == 200
             assert get_response.json()["meta"]["value"] == "ok"
 
@@ -1212,7 +1281,7 @@ def test_fastapi_rpc_write_methods_use_write_dependencies() -> None:
 
             authorized = client.post(
                 route,
-                headers={"Authorization": "Basic dXNlcjpwYXNzd29yZA=="},
+                headers={"x-test-auth": "ok"},
                 json={"meta": {"args": {"value": "allowed"}}},
             )
             assert authorized.status_code == 200
@@ -1313,6 +1382,10 @@ def test_fastapi_rpc_contract_shapes_and_validation(fastapi_client: TestClient) 
     validation_rpc = fastapi_client.post("/FastThings/validate_name", json={"meta": {"args": {"name": ""}}})
     assert validation_rpc.status_code == 400
     assert validation_rpc.json()["errors"][0]["detail"] == "Validation Error: name is required"
+
+    missing_arg_rpc = fastapi_client.post("/FastThings/1/send_required", json={"meta": {"args": {}}})
+    assert missing_arg_rpc.status_code == 400
+    assert missing_arg_rpc.json()["errors"][0]["detail"] == "Validation Error: Invalid RPC arguments"
 
 
 def test_fastapi_internal_helper_branches(monkeypatch: pytest.MonkeyPatch, fastapi_client: TestClient) -> None:
@@ -1440,6 +1513,7 @@ def test_fastapi_internal_error_and_lookup_paths(fastapi_client: TestClient) -> 
 
     class ModelValidation:
         @staticmethod
+        @jsonapi_filter_fields()
         def filter(_raw: str) -> Any:
             raise ValidationError("invalid")
 
@@ -1448,6 +1522,7 @@ def test_fastapi_internal_error_and_lookup_paths(fastapi_client: TestClient) -> 
 
     class ModelJsonapi:
         @staticmethod
+        @jsonapi_filter_fields()
         def filter(_raw: str) -> Any:
             raise CustomJsonapiError()
 
@@ -1456,6 +1531,7 @@ def test_fastapi_internal_error_and_lookup_paths(fastapi_client: TestClient) -> 
 
     class ModelRuntime:
         @staticmethod
+        @jsonapi_filter_fields()
         def filter(_raw: str) -> Any:
             raise RuntimeError("broken")
 
@@ -1465,6 +1541,7 @@ def test_fastapi_internal_error_and_lookup_paths(fastapi_client: TestClient) -> 
 
     class ModelSFilter:
         @staticmethod
+        @jsonapi_filter_fields()
         def _s_filter(_raw: str) -> list[str]:
             return ["ok"]
 
@@ -1590,18 +1667,15 @@ def test_fastapi_logs_integrity_error_diagnostics_at_debug(fastapi_client: TestC
 
     assert debug_calls
     _, debug_args, _ = debug_calls[-1]
-    assert debug_args[0] == "http://testserver/api/Order/10835"
+    assert debug_args[0] == "/api/Order/10835"
     assert debug_args[1] == "Order"
-    assert debug_args[2] == "10835"
-    assert "constraint failed" in repr(debug_args[3])
-    assert debug_args[4] == "DELETE FROM order WHERE id=:id"
-    assert debug_args[5] == {"id": 10835}
+    assert debug_args[2] is True
+    assert debug_args[3] == "IntegrityError"
 
 
 def test_generic_error_debug_mode_works_without_flask_request_context(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("safrs.errors.is_debug", lambda: True)
     err = GenericError("boom")
-    assert "boom" in err.message
+    assert err.message == "Generic Error: Internal Server Error"
 
 
 def test_fastapi_build_post_response_sets_prefixed_quoted_location_header() -> None:
@@ -1882,20 +1956,11 @@ def test_fastapi_rpc_handler_selects_get_and_write_dispatch(
     ]
 
 
-def test_fastapi_internal_parse_and_instance_error_branches(monkeypatch: pytest.MonkeyPatch, fastapi_client: TestClient) -> None:
+def test_fastapi_internal_instance_error_branches(monkeypatch: pytest.MonkeyPatch, fastapi_client: TestClient) -> None:
     api = fastapi_client.app.state.safrs_api
 
     with pytest.raises(JSONAPIHTTPError):
         api._require_type(FastThing, {"data": "not-a-dict"})  # type: ignore[arg-type]
-
-    class AttrModel:
-        _s_type = "AttrModel"
-        _s_jsonapi_attrs = {"known": SimpleNamespace(type=object())}
-
-    monkeypatch.setattr("safrs.fastapi.api.parse_attr", lambda *_a, **_k: (_ for _ in ()).throw(TypeError("boom")))
-    parsed = api._parse_attributes_for_model(AttrModel, {"known": "x", "unknown": "y"})
-    assert parsed["known"] == "x"
-    assert "unknown" not in parsed
 
     sparse = api._parse_sparse_fields(FastThing, _request("fields[FastThing]=name,description"))
     assert sparse == {"name", "description"}

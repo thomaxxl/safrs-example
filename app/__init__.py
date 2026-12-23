@@ -7,7 +7,7 @@ import safrs
 from flask import Flask
 from safrs import SAFRSAPI
 from flask_migrate import Migrate
-from app.models import db, Thing, SubThing, Person, Book, Review, Publisher,ThingWOCommit, ThingWCommit, ThingWType, AuthUser, PKItem, UserWithJsonapiAttr, UserWithPerms
+from app.models import db, Thing, SubThing, Person, Book, Review, Publisher,ThingWOCommit, ThingWCommit, ThingWType, AuthUser, PKItem, UserWithJsonapiAttr, UserWithPerms, post_login_required
 from app.models_stateless import Test
 #from app.models import db, Thing, SubThing
 
@@ -26,7 +26,7 @@ def create_api(app, swagger_host=None, swagger_port=5000):
     api.expose_object(ThingWOCommit)
     api.expose_object(ThingWCommit)
     api.expose_object(Test)
-    api.expose_object(AuthUser)
+    api.expose_object(AuthUser, method_decorators=[post_login_required])
 
 
     for i in range(10):

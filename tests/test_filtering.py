@@ -108,7 +108,7 @@ def test_s_filter_grouped_validation_errors(db_session):
 
     with pytest.raises(ValidationError) as dotted_path:
         models.Person._s_filter(json.dumps({"name": "author.name", "op": "eq", "val": "x"}))
-    assert "relationship-path filtering is not supported" in dotted_path.value.message
+    assert "Relationship-path filtering is not supported" in dotted_path.value.message
 
 
 def test_grouped_filter_is_available_via_collection_endpoint(client, db_session):

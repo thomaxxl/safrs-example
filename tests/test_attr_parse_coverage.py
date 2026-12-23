@@ -1,9 +1,11 @@
 import datetime
 from types import SimpleNamespace
 
+import pytest
 import sqlalchemy
 
 from safrs.attr_parse import parse_attr
+from safrs.errors import ValidationError
 
 
 class _TypeRaisesNotImplemented:
@@ -63,3 +65,53 @@ def test_parse_attr_parses_datetime_without_microseconds():
     col = SimpleNamespace(default=None, type=SimpleNamespace(python_type=datetime.datetime))
     dt = parse_attr(col, "2025-01-02 03:04:05")
     assert dt == datetime.datetime(2025, 1, 2, 3, 4, 5)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("03:04:05", datetime.time(3, 4, 5)),
+        ("03:04:05.678901", datetime.time(3, 4, 5, 678901)),
+    ],
+)
+def test_parse_attr_parses_time_with_and_without_microseconds(value, expected):
+    col = SimpleNamespace(default=None, type=SimpleNamespace(python_type=datetime.time))
+
+    assert parse_attr(col, value) == expected
+
+
+def test_parse_attr_rejects_invalid_time():
+    col = SimpleNamespace(default=None, type=SimpleNamespace(python_type=datetime.time))
+
+    with pytest.raises(ValidationError) as exc_info:
+        parse_attr(col, "not-a-time")
+
+    assert exc_info.value.message.endswith("Invalid time value")
+    assert "not-a-time" not in exc_info.value.message
+
+
+@pytest.mark.parametrize("exception_type", [TypeError, ValueError, OverflowError])
+def test_parse_attr_maps_custom_deserializer_errors_to_validation_error(exception_type):
+    def reject_value(_value):
+        raise exception_type("custom conversion failed")
+
+    col = SimpleNamespace(default=None, key="custom_value", python_type=reject_value)
+
+    with pytest.raises(ValidationError) as exc_info:
+        parse_attr(col, "invalid")
+
+    assert 'Invalid value for attribute "custom_value"' in exc_info.value.message
+    assert '"invalid"' not in exc_info.value.message
+    assert isinstance(exc_info.value.__cause__, exception_type)
+
+
+@pytest.mark.parametrize("invalid_value", ["not-an-integer", []])
+def test_parse_attr_maps_sqlalchemy_coercion_errors_to_validation_error(invalid_value):
+    col = sqlalchemy.Column("count", sqlalchemy.Integer)
+
+    with pytest.raises(ValidationError) as exc_info:
+        parse_attr(col, invalid_value)
+
+    assert 'Invalid value for attribute "count"' in exc_info.value.message
+    assert str(invalid_value) not in exc_info.value.message
+    assert isinstance(exc_info.value.__cause__, (TypeError, ValueError))

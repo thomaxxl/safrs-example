@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 45
+  safrs:
+    build:
+      context: .
+      additional_contexts:
+        checkout: ${SAFRS_STAGE:?Use ./run.sh test}
+    image: safrs-example-disk2:py312
+    volumes: ["coverage:/coverage"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CONFIG_MODULE: /app/config/test.py
+      DB_HOST: db
+      DB_NAME: safrs_test
+      DB_USER: postgres
+      DB_PWD: ""
+      SWAGGER_HOST: localhost
+      SAFRS_BACKEND: ${SAFRS_BACKEND:-fastapi}
+networks:
+  default:
+    internal: true
+volumes:
+  coverage:

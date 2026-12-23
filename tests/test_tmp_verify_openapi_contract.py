@@ -789,19 +789,20 @@ def test_tmp_seed_relationship_payloads_reference_real_rows(monkeypatch: pytest.
             str(Publisher._s_type): Publisher,
             str(Review._s_type): Review,
         }
-        for key, model_cls in {
-            "PersonId": Person,
-            "FriendId": Person,
-            "BookId": Book,
-            "PublisherId": Publisher,
-            "ReviewId": Review,
-        }.items():
-            assert model_cls.get_instance(payload[key]) is not None
+        with app.extensions["safrs_api"].runtime_context():
+            for key, model_cls in {
+                "PersonId": Person,
+                "FriendId": Person,
+                "BookId": Book,
+                "PublisherId": Publisher,
+                "ReviewId": Review,
+            }.items():
+                assert model_cls.get_instance(payload[key]) is not None
 
-        for identifier in _iter_seed_identifiers(payload):
-            model_cls = type_map[identifier["type"]]
-            assert model_cls.get_instance(identifier["id"]) is not None
-        _validate_seed_payload(payload)
+            for identifier in _iter_seed_identifiers(payload):
+                model_cls = type_map[identifier["type"]]
+                assert model_cls.get_instance(identifier["id"]) is not None
+            _validate_seed_payload(payload)
     finally:
         setattr(safrs, "DB", original_db)
 
@@ -976,10 +977,11 @@ def test_tmp_flask_relationship_clear_returns_controlled_client_error(monkeypatc
         setattr(safrs, "DB", original_db)
 
     for response in (book_response, person_response):
-        assert response.status_code == HTTPStatus.CONFLICT
+        # Review disables PATCH, so traversing Book/Person -> Review must not
+        # expose a relationship PATCH route that bypasses the target policy.
+        assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
         payload = response.get_json()
         assert isinstance(payload, dict)
-        assert "errors" in payload
         assert response.status_code != HTTPStatus.INTERNAL_SERVER_ERROR
 
 

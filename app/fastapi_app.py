@@ -1,6 +1,9 @@
 import hashlib
+import secrets
+from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from safrs.fastapi import SafrsFastAPI
 
 from app.base_model import db
@@ -22,12 +25,33 @@ from app.models import (
 from app.models_stateless import Test
 
 
+basic_auth = HTTPBasic(auto_error=False)
+
+
+def require_write_user(
+    request: Request,
+    credentials: Annotated[HTTPBasicCredentials | None, Depends(basic_auth)],
+) -> None:
+    if request.method not in {"POST", "PATCH", "DELETE", "PUT"}:
+        return
+    if credentials is None or not (
+        secrets.compare_digest(credentials.username, "user")
+        and secrets.compare_digest(credentials.password, "password")
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized",
+            headers={"WWW-Authenticate": "Basic"},
+        )
+
+
 def create_fastapi_api(seed_data: bool = True) -> FastAPI:
     app = FastAPI(openapi_url="/swagger.json", docs_url="/docs", redoc_url=None)
     api = SafrsFastAPI(app)
 
-    for model in [Thing, ThingWType, SubThing, ThingWOCommit, ThingWCommit, Test, AuthUser]:
+    for model in [Thing, ThingWType, SubThing, ThingWOCommit, ThingWCommit, Test]:
         api.expose_object(model)
+    api.expose_object(AuthUser, dependencies=[Depends(require_write_user)])
 
     if seed_data:
         for i in range(10):

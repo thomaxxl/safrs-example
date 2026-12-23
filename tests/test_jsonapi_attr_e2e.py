@@ -40,7 +40,7 @@ class JsonapiAttrClient(_SafrsClientMixin):
         return self.open(*args, method="PATCH", **kwargs)
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def app(tmp_path_factory: pytest.TempPathFactory) -> Any:
     sqlite_path = tmp_path_factory.mktemp("jsonapi_attr_e2e") / "jsonapi_attr.sqlite"
     app = Flask("jsonapi-attr-e2e")
@@ -63,19 +63,19 @@ def app(tmp_path_factory: pytest.TempPathFactory) -> Any:
     safrs.DB = previous_db
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def database(app: Any) -> None:
     return None
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def connection(app: Any, database: None) -> Any:
     connection = db.engine.connect()
     yield connection
     connection.close()
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="module", autouse=True)
 def api(app: Any, database: None) -> Any:
     original_rpc_methods = UserWithJsonapiAttr._s_get_jsonapi_rpc_methods
     original_sample_id = UserWithJsonapiAttr._s_sample_id
@@ -89,10 +89,9 @@ def api(app: Any, database: None) -> Any:
     UserWithJsonapiAttr._s_sample_id = original_sample_id
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def client(app: Any, api: Any) -> JsonapiAttrClient:
-    with app.test_client() as flask_client:
-        yield JsonapiAttrClient(flask_client)
+    return JsonapiAttrClient(app.test_client())
 
 
 def _secret_hash(value: str) -> str:

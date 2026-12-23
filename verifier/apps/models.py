@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, cast
 
-from safrs import SAFRSBase, jsonapi_attr, jsonapi_rpc
+from safrs import SAFRSBase, jsonapi_attr, jsonapi_filter_fields, jsonapi_rpc
 from safrs.api_methods import search, startswith
 from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, Table, Text, Time, create_engine, inspect as sa_inspect
 from sqlalchemy.orm import DeclarativeBase, relationship, scoped_session, sessionmaker
@@ -146,6 +146,7 @@ class Publisher(BaseModel):
         return result
 
     @classmethod
+    @jsonapi_filter_fields("id", "name")
     def filter(cls, arg: Any) -> Any:
         # Keep the custom filter hook but return a query-compatible result so
         # collection responses remain JSON:API-conformant (`data` as an array).

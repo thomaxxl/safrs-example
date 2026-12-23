@@ -1,5 +1,30 @@
-/.idea
-__pycache__
+# Private configuration
+.env
+.env.*
+!.env.example
+.secrets/
+.safrs-source
+*.pem
+*.key
+# Generated data and test artifacts
+results/
+*.db
+*.sqlite
+*.sqlite3
+.hypothesis/
+.pytest_cache/
+.coverage*
+htmlcov/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
 .DS_Store
-/.pytest_cache
-/src
+.idea/
+colima-start.log
+T14.sha256
+openapi2yaml/jsonapi.json
+openapi2yaml/nw-admin.yaml
+
+# Local source scratch space
+/src/

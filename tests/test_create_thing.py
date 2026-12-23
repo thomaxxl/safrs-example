@@ -291,7 +291,7 @@ def test_delete_thing(client, mock_thing, db_session):
     assert deleted_thing is None
 
 
-def test_create_review_with_empty_created_returns_bad_request(client):
+def test_create_review_with_empty_created_returns_bad_request(client, db_session):
     payload = {
         "data": {
             "type": "Review",
@@ -304,7 +304,13 @@ def test_create_review_with_empty_created_returns_bad_request(client):
     assert res.status_code == 400
 
     result = res.get_json()
-    assert "Invalid value" in result["errors"][0]["detail"]
+    assert result["errors"][0]["detail"] == "Validation Error: Invalid datetime value"
+    review = (
+        db_session.query(models.Review)
+        .filter(models.Review.reader_id == "0", models.Review.book_id == "")
+        .one_or_none()
+    )
+    assert review is None
 
 
 def test_create_review_with_invalid_fk_returns_client_error_not_500(client):

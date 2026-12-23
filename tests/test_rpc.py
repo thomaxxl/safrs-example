@@ -109,6 +109,15 @@ def test_invalid_json_api_rpc_unexpected_args_return_bad_request(client, mock_th
     assert "errors" in res.get_json()
 
 
+def test_invalid_json_api_rpc_missing_required_args_return_bad_request(client, mock_thing):
+    res = client.post(
+        f"/thing/{mock_thing.id}/send_thing",
+        json={"meta": {"args": {}}},
+    )
+    assert res.status_code == 400
+    assert res.get_json()["errors"][0]["detail"] == "Validation Error: Invalid RPC arguments"
+
+
 def test_invalid_json_api_rpc_2(client, mock_thing):
     invalid_rcp_args = {"foo": "bar"}
 

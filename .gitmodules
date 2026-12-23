@@ -1,0 +1,3 @@
+[submodule "safrs"]
+	path = safrs
+	url = https://github.com/thomaxxl/safrs.git

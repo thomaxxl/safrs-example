@@ -308,7 +308,7 @@ def test_relationship_post_delete_and_parse_args_branches(app, api, mock_subthin
     """
     manytoone_api = _rel_api_stub(
         direction=jsonapi.MANYTOONE,
-        parse_args_fn=lambda **_k: (SimpleNamespace(), None),
+        parse_args_fn=lambda **_k: (SimpleNamespace(_s_check_perm=lambda *_a: True), None),
         target=SimpleNamespace(_s_type=models.SubThing._s_type, get_instance=lambda _id: mock_subthing),
     )
     with app.test_request_context("/rel", method="POST", json={}):
@@ -320,7 +320,7 @@ def test_relationship_post_delete_and_parse_args_branches(app, api, mock_subthin
 
     tomany_api = _rel_api_stub(
         direction=object(),
-        parse_args_fn=lambda **_k: (SimpleNamespace(), []),
+        parse_args_fn=lambda **_k: (SimpleNamespace(_s_check_perm=lambda *_a: True), []),
         target=SimpleNamespace(_s_type=models.SubThing._s_type, get_instance=lambda _id: mock_subthing),
     )
     with app.test_request_context("/rel", method="DELETE", json={"data": []}):

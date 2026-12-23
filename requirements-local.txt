@@ -1,0 +1,15 @@
+Flask-Migrate
+psycopg2_binary
+gunicorn
+pytest
+factory-boy
+pytest-cov
+pyrsistent
+flask_httpauth
+requests
+schemathesis>=4,<5
+flask_cors
+SQLAlchemy
+fastapi[standard]
+logicbank
+jsonschema

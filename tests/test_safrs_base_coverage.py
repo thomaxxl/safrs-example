@@ -12,6 +12,7 @@ from tests.factories import BookFactory, PersonFactory, PublisherFactory
 import builtins
 import pytest
 from safrs.errors import ValidationError, SystemValidationError
+from safrs.runtime import bind_db
 from sqlalchemy.exc import InvalidRequestError, ArgumentError
 
 from app import models, models_stateless
@@ -206,8 +207,11 @@ def test_count_and_sample_id_and_sample_dict(monkeypatch):
                 return BadSample()
             return None
 
-    monkeypatch.setattr(models.Thing, "query", SeqQuery(), raising=False)
-    assert models.Thing._s_sample_id() == "jsonapi_id_string"
+    seq_query = SeqQuery()
+    monkeypatch.setattr(models.Thing, "query", seq_query, raising=False)
+    # SEC-06: documentation samples are static; the database is never read.
+    assert models.Thing._s_sample_id() == ""
+    assert seq_query.calls == 0
 
     class NoPythonType:
         @property
@@ -235,8 +239,9 @@ def test_rpc_methods_s_url_type_setter_and_in_filter(monkeypatch, db_session):
     def boom_getattr_static(*_a, **_k):
         raise InvalidRequestError("boom")
 
-    monkeypatch.setattr(safrs_base.inspect, "getattr_static", boom_getattr_static)
-    assert models.Thing._s_get_jsonapi_rpc_methods() == []
+    with monkeypatch.context() as rpc_patch:
+        rpc_patch.setattr(safrs_base.inspect, "getattr_static", boom_getattr_static)
+        assert models.Thing._s_get_jsonapi_rpc_methods() == []
 
     thing = models.Thing(name="url-thing", description="d")
     db_session.add(thing)
@@ -255,8 +260,15 @@ def test_rpc_methods_s_url_type_setter_and_in_filter(monkeypatch, db_session):
     PersonFactory.create(name="A", email="a@example.com")
     PersonFactory.create(name="B", email="b@example.com")
 
-    flt = [
+    invalid_flt = [
         42,
+        {"name": "name", "op": "in", "val": ["A"]},
+        {"name": "email", "op": "eq", "val": "a@example.com"},
+    ]
+    with pytest.raises(ValidationError):
+        models.Person._s_filter(json.dumps(invalid_flt))
+
+    flt = [
         {"name": "name", "op": "in", "val": ["A"]},
         {"name": "email", "op": "eq", "val": "a@example.com"},
     ]
@@ -460,7 +472,7 @@ def test_tx_session_state_backend_tracks_writes_and_opt_out(monkeypatch):
             self.info = {}
 
     session = Session()
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=session))
+    fake_db = SimpleNamespace(session=session)
 
     session.info["_safrs_uow_active"] = True
     session.info["_safrs_writes_seen"] = False
@@ -472,24 +484,25 @@ def test_tx_session_state_backend_tracks_writes_and_opt_out(monkeypatch):
     class NoCommitModel:
         db_commit = False
 
-    safrs.tx.note_write(CommitModel)
-    assert safrs.tx.in_request() is True
-    assert safrs.tx.has_writes() is True
-    assert safrs.tx.should_autocommit() is True
+    with bind_db(fake_db):
+        safrs.tx.note_write(CommitModel)
+        assert safrs.tx.in_request() is True
+        assert safrs.tx.has_writes() is True
+        assert safrs.tx.should_autocommit() is True
 
-    session.info["_safrs_writes_seen"] = False
-    session.info["_safrs_auto_commit_enabled"] = True
-    safrs.tx.note_write(NoCommitModel)
-    assert safrs.tx.has_writes() is True
-    assert safrs.tx.should_autocommit() is False
+        session.info["_safrs_writes_seen"] = False
+        session.info["_safrs_auto_commit_enabled"] = True
+        safrs.tx.note_write(NoCommitModel)
+        assert safrs.tx.has_writes() is True
+        assert safrs.tx.should_autocommit() is False
 
-    session.info["_safrs_writes_seen"] = True
-    session.info["_safrs_auto_commit_enabled"] = True
-    safrs.tx.disable_autocommit()
-    assert safrs.tx.should_autocommit() is False
+        session.info["_safrs_writes_seen"] = True
+        session.info["_safrs_auto_commit_enabled"] = True
+        safrs.tx.disable_autocommit()
+        assert safrs.tx.should_autocommit() is False
 
-    session.info["_safrs_uow_active"] = False
-    assert safrs.tx.in_request() is False
+        session.info["_safrs_uow_active"] = False
+        assert safrs.tx.in_request() is False
 
 
 def test_model_auto_commit_enabled_ignores_inherited_db_commit() -> None:

@@ -152,7 +152,7 @@ def create_app(port: int = 8000) -> FastAPI:
             finally:
                 REQUEST_SCOPE.reset(scope_token)
 
-    api = SafrsFastAPI(app, prefix=API_PREFIX)
+    api = SafrsFastAPI(app, prefix=API_PREFIX, app_db=wrapper)
     app.state.safrs_api = api
     for model in EXPOSED_MODELS:
         api.expose_object(model)
@@ -167,7 +167,11 @@ def create_app(port: int = 8000) -> FastAPI:
 
     @app.get("/seed", include_in_schema=False)
     def seed() -> dict[str, Any]:
-        return build_seed_payload(session)
+        # This is an application-owned route, so SAFRS' generated-route
+        # dependency is not present. Bind the adapter explicitly while shared
+        # model helpers validate the seed resource identifiers.
+        with api.runtime_context():
+            return build_seed_payload(session)
 
     return app
 

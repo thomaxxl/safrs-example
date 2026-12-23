@@ -194,11 +194,11 @@ def client(app, api):
         return
 
     app.test_client_class = SafrsClient
-    with app.test_client() as c:
-        yield c
+    # Let each Flask request pop its own contexts before the next test.
+    yield app.test_client()
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="module", autouse=True)
 def flask_request_context(app, api):
     if _selected_backend() != "fastapi":
         yield

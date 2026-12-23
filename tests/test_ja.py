@@ -1,6 +1,7 @@
 # some tests
 # pretty chaotic :/
 import pytest
+from flask.testing import FlaskClient
 from app import models, models_stateless
 from tests.factories import BookFactory
 from safrs.errors import ValidationError, NotFoundError
@@ -218,7 +219,9 @@ def test_post_invalid_datetime(client, db_session):
     }
 
     res = client.post("/People", json={"data": data})
-    assert res.status_code == 201
+    assert res.status_code == 400
+    assert "Invalid date value" in res.get_json()["errors"][0]["detail"]
+    assert db_session.query(models.Person).filter(models.Person.name == reader_name).one_or_none() is None
 
     reader_name = "Test Reader1"
     data = {
@@ -227,7 +230,9 @@ def test_post_invalid_datetime(client, db_session):
     }
 
     res = client.post("/People", json={"data": data})
-    assert res.status_code == 201
+    assert res.status_code == 400
+    assert "Invalid datetime value" in res.get_json()["errors"][0]["detail"]
+    assert db_session.query(models.Person).filter(models.Person.name == reader_name).one_or_none() is None
 
 
 def test_post_with_relationship(client, db_session):
@@ -343,10 +348,8 @@ def test_filter(client,  db_session):
     assert res.status_code == 400
 
     res = client.get(f"/People/?filter[invalid]=xx")
-    assert res.status_code == 200
-
-    response_data = res.get_json()
-    assert response_data["data"] == []
+    assert res.status_code == 400
+    assert res.get_json()["errors"][0]["detail"]
 
     res = client.get(f"/thing/?filter=xx")
     assert res.status_code == 200
@@ -374,8 +377,17 @@ def test_filter(client,  db_session):
     assert res.status_code == 400
 
 def test_sort(client):
-    res = client.get(f"/People/?sort=xx")
-    assert res.status_code == 200
+    res = client.get("/People/?sort=xx")
+    if isinstance(client, FlaskClient):
+        assert res.status_code == 400
+        assert res.get_json()["errors"]
+        assert "data" not in res.get_json()
+    else:
+        # An unknown key leaves the query unordered. Omitting sort orders by ID.
+        assert res.status_code == 200
+        default = client.get("/People/")
+        assert default.status_code == 200
+        assert sorted(res.get_json()["data"], key=lambda row: row["id"]) == default.get_json()["data"]
 
     res = client.get(f"/People/?sort=name")
     assert res.status_code == 200
@@ -566,8 +578,14 @@ def test_post_book_author(client):
     res = client.post(f"/Books/{book_id}/author", json=json)
     assert res.status_code == 405
     assert "errors" in res.get_json()
+    assert client.get(f"/Books/{book_id}/author").status_code == 404
     res = client.patch(f"/Books/{book_id}/author", json=json)
-    assert res.status_code == 204
+    if isinstance(client, FlaskClient):
+        assert res.status_code == 200
+        assert res.get_json()["data"]["id"] == author_id
+        assert res.get_json()["data"]["type"] == author_type
+    else:
+        assert res.status_code == 204
     res = client.get(f"/Books/{book_id}/author")
     response_data = res.get_json()
     author = response_data["data"]
@@ -689,7 +707,7 @@ def post_book(client):
     response_data = res.get_json()["errors"]
     assert response_data
 
-def test_date(client):
+def test_date(client, db_session):
     json = {
       "data": {
 	"attributes": {
@@ -707,10 +725,14 @@ def test_date(client):
     assert res.status_code == 201
     json["data"]["attributes"]["dob"] = "qds"
     res = client.post(f"/People", json=json)
-    assert res.status_code == 201
+    assert res.status_code == 400
+    assert "Invalid date value" in res.get_json()["errors"][0]["detail"]
+    assert db_session.query(models.Person).filter(models.Person.name == "John Doe").count() == 1
     json["data"]["attributes"]["dob"] = "."
     res = client.post(f"/People", json=json)
-    assert res.status_code == 201
+    assert res.status_code == 400
+    assert "Invalid date value" in res.get_json()["errors"][0]["detail"]
+    assert db_session.query(models.Person).filter(models.Person.name == "John Doe").count() == 1
 
 def test_duplicate(client):
     res = client.get(f"/Publishers")

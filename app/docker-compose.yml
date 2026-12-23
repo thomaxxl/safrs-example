@@ -10,7 +10,6 @@ services:
       DB_HOST: db
       DB_NAME: safrs
       DB_USER: postgres
-      DB_PWD: password
       PYTHONPATH: "/workspace"
       SWAGGER_HOST: 127.0.0.1
       SWAGGER_PORT: 1237
@@ -27,7 +26,6 @@ services:
     environment:
       POSTGRES_DB: safrs
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d safrs"]
       interval: 5s

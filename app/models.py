@@ -1,4 +1,4 @@
-from safrs import ValidationError, jsonapi_rpc, SAFRSFormattedResponse, jsonapi_format_response, paginate
+from safrs import ValidationError, jsonapi_filter_fields, jsonapi_rpc, SAFRSFormattedResponse, jsonapi_format_response, paginate
 from safrs.api_methods import startswith, duplicate
 from sqlalchemy import func
 from app.base_model import db, BaseModel
@@ -69,6 +69,7 @@ class Thing(BaseModel):
     startswith = startswith
 
     @classmethod
+    @jsonapi_filter_fields()
     def filter(cls, *args, **kwargs):
         return cls.query.all()
 
@@ -264,6 +265,7 @@ class Publisher(BaseModel):
         return result
 
     @classmethod
+    @jsonapi_filter_fields("name")
     def _s_filter(cls, arg):
         """
             Sample custom filtering, override this method to implement custom filtering
@@ -325,7 +327,6 @@ class AuthUser(SAFRSBase, db.Model):
     __tablename__ = "auth_users"
     id = db.Column(db.String, primary_key=True)
     username = db.Column(db.String)
-    decorators = [post_login_required]
 
 
 class PKItem(SAFRSBase, db.Model):

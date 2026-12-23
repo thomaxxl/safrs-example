@@ -81,7 +81,7 @@ def test_paginate_value_error_dict_no_offset_and_error_paths(app, api, monkeypat
         )
         links, instances, count = jsonapi_formatting.paginate({"k": "v"}, FakeSAFRSObject)
         assert instances == {"k": "v"}
-        assert count == 3
+        assert count == 1
         assert "self" in links
 
     with app.test_request_context("/"):
@@ -92,7 +92,7 @@ def test_paginate_value_error_dict_no_offset_and_error_paths(app, api, monkeypat
         )
         links, instances, count = jsonapi_formatting.paginate(object(), FakeSAFRSObject)
         assert instances == []
-        assert count == 3
+        assert count == 0
         assert "self" in links
 
     class QueryOverflow:

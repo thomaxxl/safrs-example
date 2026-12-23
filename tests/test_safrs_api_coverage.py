@@ -12,6 +12,7 @@ import safrs
 import safrs.safrs_api as safrs_api
 from safrs import tx as safrs_tx
 from safrs.errors import SystemValidationError
+from safrs.runtime import bind_db
 
 
 def test_expose_object_logs_outside_app_and_parse_doc_failure(monkeypatch):
@@ -210,13 +211,13 @@ def test_api_decorator_and_http_method_decorator_branches(app, monkeypatch):
         raise RuntimeError("aborted")
 
     monkeypatch.setattr(safrs_api, "abort", fake_abort)
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=SimpleNamespace(commit=lambda: None, rollback=lambda: None)))
+    fake_db = SimpleNamespace(session=SimpleNamespace(commit=lambda: None, rollback=lambda: None))
 
     def get(*_a, **_k):
         raise werkzeug.exceptions.BadRequest("bad request")
 
     wrapped_http = safrs_api.http_method_decorator(get)
-    with app.test_request_context("/", method="GET"):
+    with app.test_request_context("/", method="GET"), bind_db(fake_db):
         with pytest.raises(RuntimeError):
             wrapped_http()
     assert abort_calls[-1][0] == 400
@@ -228,10 +229,10 @@ def test_api_decorator_and_http_method_decorator_branches(app, monkeypatch):
         raise RuntimeError("secret")
 
     wrapped_generic = safrs_api.http_method_decorator(get)
-    with app.test_request_context("/", method="GET"):
+    with app.test_request_context("/", method="GET"), bind_db(fake_db):
         with pytest.raises(RuntimeError):
             wrapped_generic()
-    assert abort_calls[-1][1][0]["title"] == "Logging Disabled"
+    assert abort_calls[-1][1][0]["title"] == "Internal Server Error"
     safrs.log.setLevel(old_level)
 
 
@@ -245,7 +246,7 @@ def test_http_method_decorator_request_uow_commit_and_opt_out(app, monkeypatch):
         def rollback(self):
             calls["rollback"] += 1
 
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    fake_db = SimpleNamespace(session=Session())
 
     class CommitModel:
         db_commit = True
@@ -258,7 +259,7 @@ def test_http_method_decorator_request_uow_commit_and_opt_out(app, monkeypatch):
         return {"ok": True}
 
     wrapped_commit = safrs_api.http_method_decorator(get)
-    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}):
+    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}), bind_db(fake_db):
         assert wrapped_commit() == {"ok": True}
     assert calls["commit"] == 1
     assert calls["rollback"] == 0
@@ -268,7 +269,7 @@ def test_http_method_decorator_request_uow_commit_and_opt_out(app, monkeypatch):
         return {"ok": True}
 
     wrapped_no_commit = safrs_api.http_method_decorator(get_no_commit)
-    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}):
+    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}), bind_db(fake_db):
         assert wrapped_no_commit() == {"ok": True}
     assert calls["commit"] == 1
     assert calls["rollback"] == 1
@@ -277,7 +278,7 @@ def test_http_method_decorator_request_uow_commit_and_opt_out(app, monkeypatch):
         return {"ok": True}
 
     wrapped_read = safrs_api.http_method_decorator(get)
-    with app.test_request_context("/", method="GET"):
+    with app.test_request_context("/", method="GET"), bind_db(fake_db):
         assert wrapped_read() == {"ok": True}
     assert calls["commit"] == 1
     assert calls["rollback"] == 2
@@ -293,7 +294,7 @@ def test_http_method_decorator_relationship_notes_parent_and_target(app, monkeyp
         def rollback(self):
             calls["rollback"] += 1
 
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    fake_db = SimpleNamespace(session=Session())
 
     class ParentCommit:
         db_commit = True
@@ -317,12 +318,12 @@ def test_http_method_decorator_relationship_notes_parent_and_target(app, monkeyp
 
     wrapped = safrs_api.http_method_decorator(handler)
 
-    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}):
+    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}), bind_db(fake_db):
         assert wrapped(SimpleNamespace(SAFRSObject=RelWrapperCommit)) == {"ok": True}
     assert calls["commit"] == 1
     assert calls["rollback"] == 0
 
-    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}):
+    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}), bind_db(fake_db):
         assert wrapped(SimpleNamespace(SAFRSObject=RelWrapperNoCommit)) == {"ok": True}
     assert calls["commit"] == 1
     assert calls["rollback"] == 1
@@ -345,7 +346,7 @@ def test_http_method_decorator_maps_db_input_errors_to_client_errors(app, monkey
             calls["rollback"] += 1
 
     monkeypatch.setattr(safrs_api, "abort", fake_abort)
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    fake_db = SimpleNamespace(session=Session())
     monkeypatch.setattr(safrs.log, "isEnabledFor", lambda level: level <= logging.DEBUG)
 
     def fake_debug(message, *args, **kwargs):
@@ -357,7 +358,7 @@ def test_http_method_decorator_maps_db_input_errors_to_client_errors(app, monkey
         raise OverflowError("too large")
 
     wrapped_overflow = safrs_api.http_method_decorator(overflowing_write)
-    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}):
+    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}), bind_db(fake_db):
         with pytest.raises(RuntimeError):
             wrapped_overflow()
 
@@ -369,7 +370,7 @@ def test_http_method_decorator_maps_db_input_errors_to_client_errors(app, monkey
         raise sqlalchemy.exc.IntegrityError("stmt", {}, Exception("constraint"))
 
     wrapped_integrity = safrs_api.http_method_decorator(conflicting_write)
-    with app.test_request_context("/api/Order/10835", method="DELETE", headers={"Content-Type": "application/vnd.api+json"}):
+    with app.test_request_context("/api/Order/10835", method="DELETE", headers={"Content-Type": "application/vnd.api+json"}), bind_db(fake_db):
         with pytest.raises(RuntimeError):
             wrapped_integrity()
 
@@ -377,12 +378,10 @@ def test_http_method_decorator_maps_db_input_errors_to_client_errors(app, monkey
     assert abort_calls[-1][1][0]["detail"] == "Database constraint violation"
     assert debug_calls
     _, debug_args, _ = debug_calls[-1]
-    assert debug_args[0].endswith("/api/Order/10835")
+    assert debug_args[0] == "/api/Order/10835"
     assert debug_args[1] == "Order"
-    assert debug_args[2] == "10835"
-    assert "constraint" in repr(debug_args[3])
-    assert debug_args[4] == "stmt"
-    assert debug_args[5] == {}
+    assert debug_args[2] is True
+    assert debug_args[3] == "IntegrityError"
 
 
 def test_http_method_decorator_maps_flush_time_relationship_conflicts_to_409(app, monkeypatch):
@@ -401,7 +400,7 @@ def test_http_method_decorator_maps_flush_time_relationship_conflicts_to_409(app
             calls["rollback"] += 1
 
     monkeypatch.setattr(safrs_api, "abort", fake_abort)
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    fake_db = SimpleNamespace(session=Session())
 
     class CommitModel:
         db_commit = True
@@ -411,7 +410,7 @@ def test_http_method_decorator_maps_flush_time_relationship_conflicts_to_409(app
         return {"ok": True}
 
     wrapped = safrs_api.http_method_decorator(flush_conflict_write)
-    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}):
+    with app.test_request_context("/", method="POST", headers={"Content-Type": "application/vnd.api+json"}), bind_db(fake_db):
         with pytest.raises(RuntimeError):
             wrapped()
 
@@ -436,13 +435,13 @@ def test_http_method_decorator_maps_pk_blank_assertions_to_409(app, monkeypatch)
             calls["rollback"] += 1
 
     monkeypatch.setattr(safrs_api, "abort", fake_abort)
-    monkeypatch.setattr(safrs, "DB", SimpleNamespace(session=Session()))
+    fake_db = SimpleNamespace(session=Session())
 
     def unsafe_relationship_write(*_a, **_k):
         raise AssertionError("Dependency rule tried to blank-out primary key column 'Reviews.book_id'")
 
     wrapped = safrs_api.http_method_decorator(unsafe_relationship_write)
-    with app.test_request_context("/", method="PATCH", headers={"Content-Type": "application/vnd.api+json"}):
+    with app.test_request_context("/", method="PATCH", headers={"Content-Type": "application/vnd.api+json"}), bind_db(fake_db):
         with pytest.raises(RuntimeError):
             wrapped()
 

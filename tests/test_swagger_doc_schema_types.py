@@ -296,6 +296,8 @@ def test_swagger_rpc_contract_documents_query_and_raw_json_body(client):
     assert "varargs" not in resource_query_params
 
     echo_plain_post = by_canonical["/People/echo_plain"]["post"]
+    assert echo_plain_post["consumes"] == ["application/json"]
+    assert echo_plain_post["produces"] == ["application/json"]
     echo_plain_schema = _body_schema(echo_plain_post, spec)
     assert "meta" not in echo_plain_schema.get("properties", {})
     assert echo_plain_schema["properties"]["message"]["example"] == "hello"
