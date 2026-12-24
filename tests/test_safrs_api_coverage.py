@@ -64,7 +64,7 @@ def test_expose_iterates_all_objects():
 
 def test_expose_relationship_skip_and_object_id_fallback(monkeypatch):
     calls = []
-    fake_api = SimpleNamespace(add_resource=lambda *a, **k: calls.append((a, k)))
+    fake_api = SimpleNamespace(jsonapi_mode="compat", add_resource=lambda *a, **k: calls.append((a, k)))
 
     hidden_target = SimpleNamespace(_s_expose=False, _relationship_api=Resource)
     hidden_rel = SimpleNamespace(

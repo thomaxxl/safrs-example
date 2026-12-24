@@ -68,6 +68,7 @@ mode=test
 mode_supplied=false
 backend_option=false
 profile_option=false
+context_option=false
 test_backend=${SAFRS_BACKEND:-fastapi}
 fuzz_profile=${SAFRS_FUZZ_PROFILE:-smoke}
 ctx=${SAFRS_DOCKER_CONTEXT:-colima-safrs}
@@ -87,6 +88,7 @@ while [ "$#" -gt 0 ]; do
     --docker-context)
       require_value "$@"
       ctx=$2
+      context_option=true
       shift 2 ;;
     --) shift; break ;;
     test|all|coverage|core|perf|logicbank|fuzz)
@@ -118,6 +120,12 @@ case "$mode/$fuzz_profile" in
   fuzz/*) usage_error "Unknown fuzz profile '$fuzz_profile'" ;;
 esac
 
+# Optional machine-local recovery settings never enter the published checkout.
+if [ "$context_option" = false ] && [ -z "${SAFRS_DOCKER_CONTEXT:-}" ] &&
+   [ -f .safrs-docker-context ]; then
+  IFS= read -r ctx < .safrs-docker-context
+fi
+
 compose() {
   docker --context "$ctx" compose -f compose.yaml -p "$project" "$@"
 }
@@ -143,8 +151,20 @@ prepare_environment() {
       exit 1
     }
   done
-  if [ "$ctx" = colima-safrs ] && ! docker --context "$ctx" info >/dev/null 2>&1; then
-    colima start safrs --activate=false --mount none --cpu 4 --memory 4 --disk 24
+  if ! docker --context "$ctx" info >/dev/null 2>&1; then
+    if [ -f .safrs-docker-context ] && [ -f .safrs-colima-home ] &&
+       [ -f .safrs-colima-profile ] && [ "$ctx" = "$(cat .safrs-docker-context)" ]; then
+      local_colima_home=$(cat .safrs-colima-home)
+      local_colima_profile=$(cat .safrs-colima-profile)
+      mkdir -p "$local_colima_home"
+      COLIMA_HOME="$local_colima_home" LIMA_HOME="$local_colima_home/_lima" colima start "$local_colima_profile" \
+        --activate=false --mount none --cpu 4 --memory 4 --disk 24
+    elif [ "$ctx" = colima-safrs ]; then
+      colima start safrs --activate=false --mount none --cpu 4 --memory 4 --disk 24
+    else
+      echo "Docker context unavailable — $ctx" >&2
+      exit 1
+    fi
   fi
   if [ "$mode" = fuzz ]; then
     docker --context "$ctx" volume create safrs-fuzz-corpus >/dev/null

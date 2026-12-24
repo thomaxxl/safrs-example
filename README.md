@@ -31,8 +31,10 @@ The build verifies a SHA-256 manifest and imports the staged package.
 
 The source checkout must contain the selected core tests and fuzz suite.
 Use git submodule update --init to initialize the pinned revision.
-The versioned support/export_specs.py helper supplies test support absent
-from that checkout without replacing its tests.
+The versioned support/ modules supply integration fixtures absent from that
+checkout without replacing its tests. See support/README.md for their provenance.
+The public Northwind database is copied only at its reviewed tracked path and
+SHA-256 checksum. Modified, untracked and other database files remain excluded.
 
 ## Commands
 
@@ -114,3 +116,22 @@ The Compose database uses trust authentication on an internal network with
 no published host ports. This configuration is intended for disposable
 synthetic tests. Database files, local paths, private configuration, caches,
 generated schemas and run artifacts are excluded from Git.
+
+## Local Docker recovery settings
+
+For an isolated test engine, an ignored .safrs-docker-context file can select a
+machine-local context. CLI and SAFRS_DOCKER_CONTEXT values take precedence.
+An accompanying ignored .safrs-colima-home and .safrs-colima-profile pair lets
+the launcher start that context with its VM storage on a dedicated volume.
+These local files are never committed. The default clone still uses the
+documented Docker context selection.
+
+## Source staging regression checks
+
+Run the host-side boundary checks with Python's standard unittest runner.
+
+    python3.12 -m unittest discover -s launcher-tests -v
+
+These checks verify private tracked files and unrelated databases are excluded,
+the exact reviewed public fixture is copied, modified or untracked fixtures are
+rejected or excluded, and symlinks cannot escape the selected source checkout.
