@@ -135,3 +135,11 @@ Run the host-side boundary checks with Python's standard unittest runner.
 These checks verify private tracked files and unrelated databases are excluded,
 the exact reviewed public fixture is copied, modified or untracked fixtures are
 rejected or excluded, and symlinks cannot escape the selected source checkout.
+
+## Accounting demo
+
+`./run.sh demo` starts the synthetic Folio accounting application on
+http://127.0.0.1:5658. Use `--backend flask --port 5659` for Flask. It includes
+client-scoped users and accountants, admin role/assignment management, accounting
+review workflows, task CRUD and an API explorer. See [demo/README.md](demo/README.md)
+for the public demo accounts, data provenance and persistent-state behavior.

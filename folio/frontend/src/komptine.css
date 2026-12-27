@@ -1,0 +1,162 @@
+.comparison {
+  padding: 18px 22px;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.comparisonHead,
+.comparison h3,
+.comparison .drafts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.comparisonHead {
+  justify-content: space-between;
+}
+.comparison summary,
+.comparison button,
+.comparison h3 svg {
+  color: var(--blue);
+  font-weight: 550;
+}
+.comparison p,
+.comparison dt,
+.comparison li,
+.comparison table {
+  color: #53617a;
+  font-size: 13px;
+}
+.comparison dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  background: #f5f7fc;
+  border-radius: 10px;
+  padding: 14px;
+}
+.comparison dd {
+  text-align: left;
+  font-size: 16px;
+  font-weight: 650;
+}
+.comparison summary {
+  cursor: pointer;
+  padding: 5px 0;
+}
+.comparison summary small,
+.comparison summary b {
+  margin-left: 12px;
+}
+.comparison .blocked,
+.comparison [role="alert"] {
+  color: #a4353d;
+}
+.comparison .warning {
+  color: #915415;
+  font-weight: 600;
+}
+.comparison ul {
+  margin: 8px 0;
+  list-style: none;
+  padding: 0;
+  max-height: 320px;
+  overflow: auto;
+}
+.comparison li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.comparison li b {
+  text-transform: capitalize;
+}
+.comparison h4,
+.comparison caption {
+  margin: 16px 0 8px;
+  text-align: left;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.comparison .vatRows {
+  max-height: 420px;
+  overflow: auto;
+}
+.comparison table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  white-space: nowrap;
+}
+.comparison th:first-child {
+  text-align: left;
+}
+.comparison thead th {
+  position: sticky;
+  top: 0;
+  background: white;
+}
+.comparison :is(td, th) {
+  border-bottom: 1px solid var(--line);
+  padding: 7px;
+}
+.comparison .matchPair {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+}
+.matchPair button {
+  display: block;
+  text-align: left;
+}
+.matchPair small {
+  display: block;
+  font-weight: 400;
+}
+.comparison .drafts button {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.comparison .drafts button:hover {
+  background: var(--tint);
+}
+@media (max-width: 730px) {
+  .comparison {
+    padding: 14px;
+  }
+  .comparison summary small {
+    display: block;
+    margin: 4px 0 0;
+  }
+  .comparison :is(table, caption, tbody, tr, th) {
+    display: block;
+    white-space: normal;
+  }
+  .comparison thead {
+    position: absolute;
+    clip-path: inset(100%);
+  }
+  .comparison tbody th {
+    background: #f5f7fc;
+  }
+  .comparison tbody th::before {
+    content: "Grid ";
+  }
+  .comparison td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .comparison td::before {
+    content: attr(data-column);
+    text-align: left;
+  }
+  .comparison .matchPair {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

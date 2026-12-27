@@ -1,0 +1,346 @@
+.authContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px;
+  background: linear-gradient(135deg, #f4f6fa 0%, #e8ecf4 100%);
+}
+
+.authCard {
+  width: 100%;
+  max-width: 420px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(23, 36, 58, 0.08);
+  padding: 40px 36px;
+  border: 1px solid var(--line);
+}
+
+.authHeader {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.authHeader h1 {
+  font-size: 28px;
+  font-weight: 680;
+  letter-spacing: -1px;
+  color: var(--ink);
+  margin: 0 0 8px 0;
+}
+
+.authSubtitle {
+  font-size: 14px;
+  color: var(--sub);
+  margin: 0;
+}
+
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.authField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.authField label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.authField input {
+  padding: 11px 14px;
+  border: 1px solid #dce1ea;
+  border-radius: 9px;
+  font-size: 14px;
+  transition: border-color 0.12s;
+}
+
+.authField input:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+
+.authField input:disabled {
+  background: #f8f9fb;
+  color: var(--sub);
+  cursor: not-allowed;
+}
+
+.authCheckbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.authCheckbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.authCheckbox label {
+  cursor: pointer;
+  user-select: none;
+}
+
+.authSubmit {
+  margin-top: 8px;
+  padding: 13px 20px;
+  background: var(--blue);
+  color: white;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.12s;
+  cursor: pointer;
+}
+
+.authSubmit:hover:not(:disabled) {
+  background: #3446b9;
+}
+
+.authSubmit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.authError {
+  padding: 11px 14px;
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #991b1b;
+  font-size: 13px;
+  margin: 0;
+}
+
+.authLoading {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--sub);
+  font-size: 14px;
+}
+
+.authHints {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.authHintTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 12px 0;
+}
+
+.authHintList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.authHintList li {
+  font-size: 13px;
+  color: var(--ink);
+  font-family: ui-monospace, "Cascadia Code", "Courier New", monospace;
+}
+
+.authHintList b {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.authAppWrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.authSessionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 2.4vw;
+  height: 70px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.sessionInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.userName {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.userRole {
+  padding: 4px 10px;
+  background: var(--tint);
+  color: var(--blue);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sessionControls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.clientSelect {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.clientSelect label {
+  font-weight: 600;
+  color: var(--sub);
+}
+
+.clientSelect select {
+  padding: 7px 12px;
+  border: 1px solid #dce1ea;
+  border-radius: 8px;
+  background: white;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+
+.clientSelect select:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+
+.clientSelect select:disabled {
+  background: #f8f9fb;
+  color: var(--sub);
+  cursor: not-allowed;
+}
+
+.docsLink {
+  padding: 7px 14px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: background 0.12s;
+}
+
+.docsLink:hover {
+  background: var(--tint);
+}
+
+.logoutButton {
+  padding: 7px 14px;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  transition: background 0.12s, color 0.12s;
+  cursor: pointer;
+}
+
+.logoutButton:hover:not(:disabled) {
+  background: #fee;
+  color: #991b1b;
+}
+
+.logoutButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sessionError {
+  padding: 12px 2.4vw;
+  background: #fff5f5;
+  border-bottom: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 13px;
+}
+
+.authWorkspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 730px) {
+  .authSessionHeader {
+    height: auto;
+    min-height: 70px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    gap: 12px;
+  }
+
+  .sessionInfo {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+
+  .sessionControls {
+    flex-basis: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .clientSelect {
+    flex: 1;
+  }
+
+  .clientSelect select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .docsLink,
+  .logoutButton {
+    flex: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .authCard {
+    padding: 32px 24px;
+  }
+
+  .authHeader h1 {
+    font-size: 24px;
+  }
+
+  .authContainer {
+    padding: 16px;
+  }
+}

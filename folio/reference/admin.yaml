@@ -1,0 +1,908 @@
+api_root: /api/
+resources:
+  Comment:
+    type: Comment
+    user_key: body
+    attributes:
+    - name: code
+      type: str
+      required: true
+      hide_edit: true
+    - name: created
+      type: str
+      required: true
+      hide_edit: true
+    - name: body
+      type: str
+      required: true
+      hide_edit: true
+    tab_groups: []
+  MatchSuggestion:
+    type: MatchSuggestion
+    user_key: basis
+    attributes:
+    - name: transaction_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: document_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: rank
+      type: int
+      required: true
+      hide_edit: true
+    - name: basis
+      type: str
+      required: true
+      hide_edit: true
+    tab_groups:
+    - name: transaction
+      resource: Transaction
+      direction: toone
+      fks:
+      - transaction_id
+      disable_autoload: true
+    - name: document
+      resource: Document
+      direction: toone
+      fks:
+      - document_id
+      disable_autoload: true
+  Document:
+    type: Document
+    user_key: title
+    attributes:
+    - name: period_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: code
+      type: str
+      required: true
+      hide_edit: true
+    - name: category
+      type: str
+      required: true
+      hide_edit: true
+    - name: trade
+      type: str
+      required: true
+      hide_edit: true
+    - name: kind
+      type: str
+      required: true
+      hide_edit: true
+    - name: title
+      type: str
+      required: true
+      hide_edit: true
+    - name: number
+      type: str
+      required: true
+      hide_edit: true
+    - name: dated
+      type: str
+      required: true
+      hide_edit: true
+    - name: cents
+      type: int
+      required: false
+      hide_edit: true
+    - name: currency
+      type: str
+      required: true
+      hide_edit: true
+    - name: state
+      type: str
+      required: true
+      hide_edit: true
+    - name: mark
+      type: str
+      required: true
+      hide_edit: true
+    - name: note
+      type: str
+      required: true
+      hide_edit: true
+    - name: version
+      type: int
+      required: true
+      hide_edit: true
+    - name: related
+      type: int
+      required: true
+      hide_edit: true
+    - name: media
+      type: str
+      required: true
+      hide_edit: true
+    - name: filename
+      type: str
+      required: true
+      hide_edit: true
+    - name: payable
+      type: int
+      required: false
+      hide_edit: true
+    - name: paid_eur
+      type: int
+      required: false
+      hide_edit: true
+    - name: bank_status
+      type: str
+      required: false
+      hide_edit: true
+    tab_groups:
+    - name: period
+      resource: Period
+      direction: toone
+      fks:
+      - period_id
+      disable_autoload: true
+    - name: item
+      resource: Item
+      direction: toone
+      fks:
+      - id
+      disable_autoload: true
+    - name: findings
+      resource: Finding
+      direction: tomany
+      fks:
+      - document
+      - finding
+    - name: suppliers
+      resource: Supplier
+      direction: tomany
+      fks:
+      - item_id
+      - supplier_id
+    - name: transactions
+      resource: Transaction
+      direction: tomany
+      fks:
+      - target_id
+      - transaction_id
+    - name: candidate_transactions
+      resource: Transaction
+      direction: tomany
+      fks:
+      - target_id
+      - transaction_id
+  Finding:
+    type: Finding
+    user_key: title
+    attributes:
+    - name: period_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: code
+      type: str
+      required: true
+      hide_edit: true
+    - name: category
+      type: str
+      required: true
+      hide_edit: true
+    - name: trade
+      type: str
+      required: true
+      hide_edit: true
+    - name: kind
+      type: str
+      required: true
+      hide_edit: true
+    - name: title
+      type: str
+      required: true
+      hide_edit: true
+    - name: number
+      type: str
+      required: true
+      hide_edit: true
+    - name: dated
+      type: str
+      required: true
+      hide_edit: true
+    - name: cents
+      type: int
+      required: false
+      hide_edit: true
+    - name: currency
+      type: str
+      required: true
+      hide_edit: true
+    - name: state
+      type: str
+      required: true
+      hide_edit: true
+    - name: mark
+      type: str
+      required: true
+      hide_edit: true
+    - name: note
+      type: str
+      required: true
+      hide_edit: true
+    - name: version
+      type: int
+      required: true
+      hide_edit: true
+    - name: related
+      type: int
+      required: true
+      hide_edit: true
+    - name: media
+      type: str
+      required: true
+      hide_edit: true
+    - name: filename
+      type: str
+      required: true
+      hide_edit: true
+    - name: payable
+      type: int
+      required: false
+      hide_edit: true
+    - name: paid_eur
+      type: int
+      required: false
+      hide_edit: true
+    - name: bank_status
+      type: str
+      required: false
+      hide_edit: true
+    tab_groups:
+    - name: period
+      resource: Period
+      direction: toone
+      fks:
+      - period_id
+      disable_autoload: true
+    - name: item
+      resource: Item
+      direction: toone
+      fks:
+      - id
+      disable_autoload: true
+    - name: documents
+      resource: Document
+      direction: tomany
+      fks:
+      - document
+      - finding
+    - name: suppliers
+      resource: Supplier
+      direction: tomany
+      fks:
+      - finding
+      - supplier_id
+    - name: transactions
+      resource: Transaction
+      direction: tomany
+      fks:
+      - finding
+      - transaction_id
+    - name: candidate_transactions
+      resource: Transaction
+      direction: tomany
+      fks:
+      - finding
+      - transaction_id
+  Transaction:
+    type: Transaction
+    user_key: title
+    attributes:
+    - name: period_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: code
+      type: str
+      required: true
+      hide_edit: true
+    - name: category
+      type: str
+      required: true
+      hide_edit: true
+    - name: trade
+      type: str
+      required: true
+      hide_edit: true
+    - name: kind
+      type: str
+      required: true
+      hide_edit: true
+    - name: title
+      type: str
+      required: true
+      hide_edit: true
+    - name: number
+      type: str
+      required: true
+      hide_edit: true
+    - name: dated
+      type: str
+      required: true
+      hide_edit: true
+    - name: cents
+      type: int
+      required: false
+      hide_edit: true
+    - name: currency
+      type: str
+      required: true
+      hide_edit: true
+    - name: state
+      type: str
+      required: true
+      hide_edit: true
+    - name: mark
+      type: str
+      required: true
+      hide_edit: true
+    - name: note
+      type: str
+      required: true
+      hide_edit: true
+    - name: version
+      type: int
+      required: true
+      hide_edit: true
+    - name: related
+      type: int
+      required: true
+      hide_edit: true
+    - name: media
+      type: str
+      required: true
+      hide_edit: true
+    - name: filename
+      type: str
+      required: true
+      hide_edit: true
+    - name: payable
+      type: int
+      required: false
+      hide_edit: true
+    - name: paid_eur
+      type: int
+      required: false
+      hide_edit: true
+    - name: bank_status
+      type: str
+      required: false
+      hide_edit: true
+    tab_groups:
+    - name: period
+      resource: Period
+      direction: toone
+      fks:
+      - period_id
+      disable_autoload: true
+    - name: item
+      resource: Item
+      direction: toone
+      fks:
+      - id
+      disable_autoload: true
+    - name: suppliers
+      resource: Supplier
+      direction: tomany
+      fks:
+      - item_id
+      - supplier_id
+    - name: suggestions
+      resource: MatchSuggestion
+      direction: tomany
+      fks:
+      - transaction_id
+    - name: documents
+      resource: Document
+      direction: tomany
+      fks:
+      - target_id
+      - transaction_id
+    - name: candidates
+      resource: Document
+      direction: tomany
+      fks:
+      - target_id
+      - transaction_id
+    - name: linked_movements
+      resource: Item
+      direction: tomany
+      fks:
+      - target_id
+      - transaction_id
+    - name: findings
+      resource: Finding
+      direction: tomany
+      fks:
+      - finding
+      - transaction_id
+    - name: candidate_findings
+      resource: Finding
+      direction: tomany
+      fks:
+      - finding
+      - transaction_id
+  Supplier:
+    type: Supplier
+    user_key: name
+    attributes:
+    - name: period_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: name
+      type: str
+      required: true
+      hide_edit: true
+    - name: aliases
+      type: object
+      required: true
+      hide_edit: true
+    - name: rules
+      type: object
+      required: true
+      hide_edit: true
+    - name: document_count
+      type: int
+      required: true
+      hide_edit: true
+    tab_groups:
+    - name: period
+      resource: Period
+      direction: toone
+      fks:
+      - period_id
+      disable_autoload: true
+    - name: findings
+      resource: Finding
+      direction: tomany
+      fks:
+      - finding
+      - supplier_id
+    - name: documents
+      resource: Document
+      direction: tomany
+      fks:
+      - item_id
+      - supplier_id
+    - name: transactions
+      resource: Transaction
+      direction: tomany
+      fks:
+      - item_id
+      - supplier_id
+    - name: costs
+      resource: Costs
+      direction: tomany
+      fks:
+      - item_id
+      - supplier_id
+  Income:
+    type: Income
+    user_key: title
+    attributes:
+    - name: period_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: code
+      type: str
+      required: true
+      hide_edit: true
+    - name: category
+      type: str
+      required: true
+      hide_edit: true
+    - name: trade
+      type: str
+      required: true
+      hide_edit: true
+    - name: kind
+      type: str
+      required: true
+      hide_edit: true
+    - name: title
+      type: str
+      required: true
+      hide_edit: true
+    - name: number
+      type: str
+      required: true
+      hide_edit: true
+    - name: dated
+      type: str
+      required: true
+      hide_edit: true
+    - name: cents
+      type: int
+      required: false
+      hide_edit: true
+    - name: currency
+      type: str
+      required: true
+      hide_edit: true
+    - name: state
+      type: str
+      required: true
+      hide_edit: true
+    - name: mark
+      type: str
+      required: true
+      hide_edit: true
+    - name: note
+      type: str
+      required: true
+      hide_edit: true
+    - name: version
+      type: int
+      required: true
+      hide_edit: true
+    - name: related
+      type: int
+      required: true
+      hide_edit: true
+    - name: media
+      type: str
+      required: true
+      hide_edit: true
+    - name: filename
+      type: str
+      required: true
+      hide_edit: true
+    - name: payable
+      type: int
+      required: false
+      hide_edit: true
+    - name: paid_eur
+      type: int
+      required: false
+      hide_edit: true
+    - name: bank_status
+      type: str
+      required: false
+      hide_edit: true
+    tab_groups:
+    - name: period
+      resource: Period
+      direction: toone
+      fks:
+      - period_id
+      disable_autoload: true
+    - name: document
+      resource: Document
+      direction: toone
+      fks:
+      - id
+      disable_autoload: true
+  Costs:
+    type: Costs
+    user_key: title
+    attributes:
+    - name: period_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: code
+      type: str
+      required: true
+      hide_edit: true
+    - name: category
+      type: str
+      required: true
+      hide_edit: true
+    - name: trade
+      type: str
+      required: true
+      hide_edit: true
+    - name: kind
+      type: str
+      required: true
+      hide_edit: true
+    - name: title
+      type: str
+      required: true
+      hide_edit: true
+    - name: number
+      type: str
+      required: true
+      hide_edit: true
+    - name: dated
+      type: str
+      required: true
+      hide_edit: true
+    - name: cents
+      type: int
+      required: false
+      hide_edit: true
+    - name: currency
+      type: str
+      required: true
+      hide_edit: true
+    - name: state
+      type: str
+      required: true
+      hide_edit: true
+    - name: mark
+      type: str
+      required: true
+      hide_edit: true
+    - name: note
+      type: str
+      required: true
+      hide_edit: true
+    - name: version
+      type: int
+      required: true
+      hide_edit: true
+    - name: related
+      type: int
+      required: true
+      hide_edit: true
+    - name: media
+      type: str
+      required: true
+      hide_edit: true
+    - name: filename
+      type: str
+      required: true
+      hide_edit: true
+    - name: payable
+      type: int
+      required: false
+      hide_edit: true
+    - name: paid_eur
+      type: int
+      required: false
+      hide_edit: true
+    - name: bank_status
+      type: str
+      required: false
+      hide_edit: true
+    tab_groups:
+    - name: period
+      resource: Period
+      direction: toone
+      fks:
+      - period_id
+      disable_autoload: true
+    - name: document
+      resource: Document
+      direction: toone
+      fks:
+      - id
+      disable_autoload: true
+    - name: suppliers
+      resource: Supplier
+      direction: tomany
+      fks:
+      - item_id
+      - supplier_id
+  Period:
+    type: Period
+    user_key: label
+    attributes:
+    - name: label
+      type: str
+      required: true
+      hide_edit: true
+    - name: cutoff
+      type: str
+      required: true
+      hide_edit: true
+    - name: metrics
+      type: str
+      required: true
+      hide_edit: true
+    - name: company
+      type: str
+      required: true
+      hide_edit: true
+    - name: private
+      type: bool
+      required: true
+      hide_edit: true
+    - name: run
+      type: str
+      required: true
+      hide_edit: true
+    tab_groups:
+    - name: suppliers
+      resource: Supplier
+      direction: tomany
+      fks:
+      - period_id
+    - name: transactions
+      resource: Transaction
+      direction: tomany
+      fks:
+      - period_id
+    - name: documents
+      resource: Document
+      direction: tomany
+      fks:
+      - period_id
+    - name: findings
+      resource: Finding
+      direction: tomany
+      fks:
+      - period_id
+    - name: income
+      resource: Income
+      direction: tomany
+      fks:
+      - period_id
+    - name: costs
+      resource: Costs
+      direction: tomany
+      fks:
+      - period_id
+    - name: items
+      resource: Item
+      direction: tomany
+      fks:
+      - period_id
+  Item:
+    type: Item
+    user_key: title
+    attributes:
+    - name: period_id
+      type: int
+      required: true
+      hide_edit: true
+    - name: code
+      type: str
+      required: true
+      hide_edit: true
+    - name: category
+      type: str
+      required: true
+      hide_edit: true
+    - name: trade
+      type: str
+      required: true
+      hide_edit: true
+    - name: kind
+      type: str
+      required: true
+      hide_edit: true
+    - name: title
+      type: str
+      required: true
+      hide_edit: true
+    - name: number
+      type: str
+      required: true
+      hide_edit: true
+    - name: dated
+      type: str
+      required: true
+      hide_edit: true
+    - name: cents
+      type: int
+      required: false
+      hide_edit: true
+    - name: currency
+      type: str
+      required: true
+      hide_edit: true
+    - name: state
+      type: str
+      required: true
+      hide_edit: true
+    - name: mark
+      type: str
+      required: true
+      hide_edit: true
+    - name: note
+      type: str
+      required: true
+      hide_edit: true
+    - name: version
+      type: int
+      required: true
+      hide_edit: true
+    - name: related
+      type: int
+      required: true
+      hide_edit: true
+    - name: media
+      type: str
+      required: true
+      hide_edit: true
+    - name: filename
+      type: str
+      required: true
+      hide_edit: true
+    - name: payable
+      type: int
+      required: false
+      hide_edit: true
+    - name: paid_eur
+      type: int
+      required: false
+      hide_edit: true
+    - name: bank_status
+      type: str
+      required: false
+      hide_edit: true
+    tab_groups:
+    - name: period
+      resource: Period
+      direction: toone
+      fks:
+      - period_id
+      disable_autoload: true
+    - name: comments
+      resource: Comment
+      direction: tomany
+      fks:
+      - code
+    - name: suppliers
+      resource: Supplier
+      direction: tomany
+      fks:
+      - item_id
+      - supplier_id
+    - name: transactions
+      resource: Transaction
+      direction: tomany
+      fks:
+      - target_id
+      - transaction_id
+    - name: candidate_transactions
+      resource: Transaction
+      direction: tomany
+      fks:
+      - target_id
+      - transaction_id
+    - name: documents
+      resource: Item
+      direction: tomany
+      fks:
+      - document
+      - finding
+    - name: findings
+      resource: Item
+      direction: tomany
+      fks:
+      - document
+      - finding
+  Detail:
+    type: Detail
+    user_key: filename
+    attributes:
+    - name: body
+      type: str
+      required: true
+      hide_edit: true
+    - name: fields
+      type: str
+      required: true
+      hide_edit: true
+    - name: filename
+      type: str
+      required: true
+      hide_edit: true
+    - name: preview
+      type: bool
+      required: true
+      hide_edit: true
+    - name: page
+      type: int
+      required: true
+      hide_edit: true
+    tab_groups:
+    - name: item
+      resource: Item
+      direction: toone
+      fks:
+      - id
+      disable_autoload: true

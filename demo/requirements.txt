@@ -1,0 +1,2 @@
+argon2-cffi==25.1.0
+PyMuPDF==1.28.2

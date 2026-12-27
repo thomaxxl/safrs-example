@@ -18,10 +18,12 @@ Commands
   perf       Performance tests without coverage instrumentation
   logicbank  Isolated LogicBank integration test
   fuzz       Separate Hypothesis suite without coverage instrumentation
+  demo       Synthetic accounting app with persistent users, roles and clients
 
 Options
   -h, --help                 Show help without starting Docker
-  --backend flask|fastapi    Backend for test (default fastapi)
+  --backend flask|fastapi    Backend for test or demo (default fastapi)
+  --port PORT                Demo localhost port (default 5658)
   --profile PROFILE          Fuzz profile (default smoke)
   --docker-context NAME      Docker context (default colima-safrs)
   --                         Forward remaining arguments to pytest
@@ -31,6 +33,8 @@ Fuzz profiles
 
 Examples
   ./run.sh all
+  ./run.sh demo --backend fastapi
+  ./run.sh demo --backend flask --port 5659
   ./run.sh test --backend flask
   ./run.sh core -k relationship
   ./run.sh fuzz --profile deep --hypothesis-show-statistics
@@ -66,6 +70,8 @@ require_value() {
 # Stop parsing at the first pytest argument, preserving its quoting.
 mode=test
 mode_supplied=false
+demo_port=${SAFRS_DEMO_PORT:-5658}
+port_option=false
 backend_option=false
 profile_option=false
 context_option=false
@@ -80,6 +86,11 @@ while [ "$#" -gt 0 ]; do
       test_backend=$2
       backend_option=true
       shift 2 ;;
+    --port)
+      require_value "$@"
+      demo_port=$2
+      port_option=true
+      shift 2 ;;
     --profile)
       require_value "$@"
       fuzz_profile=$2
@@ -91,7 +102,7 @@ while [ "$#" -gt 0 ]; do
       context_option=true
       shift 2 ;;
     --) shift; break ;;
-    test|all|coverage|core|perf|logicbank|fuzz)
+    test|all|coverage|core|perf|logicbank|fuzz|demo)
       if [ "$mode_supplied" = true ]; then break; fi
       mode=$1
       mode_supplied=true
@@ -105,15 +116,15 @@ done
 if [ "$mode" = all ] && [ "$#" -gt 0 ]; then
   usage_error "all and coverage do not accept pytest arguments"
 fi
-if [ "$backend_option" = true ] && [ "$mode" != test ]; then
-  usage_error "--backend applies only to test; all always runs both backends"
+if [ "$backend_option" = true ] && [ "$mode" != test ] && [ "$mode" != demo ]; then
+  usage_error "--backend applies only to test or demo; all always runs both backends"
 fi
 if [ "$profile_option" = true ] && [ "$mode" != fuzz ]; then
   usage_error "--profile applies only to fuzz"
 fi
 case "$mode/$test_backend" in
-  test/flask|test/fastapi) ;;
-  test/*) usage_error "Backend must be flask or fastapi" ;;
+  test/flask|test/fastapi|demo/flask|demo/fastapi) ;;
+  test/*|demo/*) usage_error "Backend must be flask or fastapi" ;;
 esac
 case "$mode/$fuzz_profile" in
   fuzz/smoke|fuzz/standard|fuzz/deep|fuzz/overnight) ;;
@@ -124,6 +135,14 @@ esac
 if [ "$context_option" = false ] && [ -z "${SAFRS_DOCKER_CONTEXT:-}" ] &&
    [ -f .safrs-docker-context ]; then
   IFS= read -r ctx < .safrs-docker-context
+fi
+
+if [ "$port_option" = true ] && [ "$mode" != demo ]; then usage_error "--port applies only to demo"; fi
+if [ "$mode" = demo ]; then
+  [ "$#" -eq 0 ] || usage_error "demo does not accept pytest arguments"
+  case "$demo_port" in ''|*[!0-9]*) usage_error "Port must be an integer" ;; esac
+  [ "$demo_port" -ge 1024 ] && [ "$demo_port" -le 65535 ] || usage_error "Port must be 1024 to 65535"
+  exec ./demo/run.sh "$ctx" "$test_backend" "$demo_port"
 fi
 
 compose() {

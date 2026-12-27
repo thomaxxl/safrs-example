@@ -1,0 +1,25 @@
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: demo/Dockerfile
+      additional_contexts:
+        checkout: ${SAFRS_STAGE:?Use ./run.sh demo}
+    image: safrs-accounting-demo:local
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-5658}:8000"
+    environment:
+      DEMO_BACKEND: ${DEMO_BACKEND:-fastapi}
+      DEMO_ORIGIN: http://127.0.0.1:${DEMO_PORT:-5658}
+    volumes:
+      - state:/state
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/healthz',headers={'Host':os.environ['DEMO_ORIGIN'].split('://')[1]}))"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+volumes:
+  state:

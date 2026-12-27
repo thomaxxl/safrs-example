@@ -1,0 +1,12 @@
+**
+!constraints.txt
+!demo/
+!demo/**
+**/node_modules
+**/dist
+**/__pycache__
+**/.env*
+**/.git
+**/.venv
+**/*.sqlite*
+**/state

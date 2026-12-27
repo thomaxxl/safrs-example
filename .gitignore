@@ -33,3 +33,9 @@ openapi2yaml/nw-admin.yaml
 .safrs-docker-context
 .safrs-colima-home
 .safrs-colima-profile
+
+# Demo build products and private runtime state
+node_modules/
+demo/frontend/dist/
+demo/vendor/*/dist/
+demo/state/

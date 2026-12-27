@@ -1,0 +1,143 @@
+.authHeader h1 { justify-content: center; }
+.authHints p:last-child { margin: 12px 0 0; color: var(--sub); font-size: 13px; }
+.sampleUsers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.sampleUsers button {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.sampleUsers b { color: var(--ink); }
+.sampleUsers button:first-child { grid-column: span 2; }
+.sampleUsers button:hover, .sampleUsers button[aria-pressed=true] {
+  border-color: var(--blue);
+  color: #3849b5;
+  background: var(--tint);
+}
+.authAppWrapper { height: 100dvh; display: flex; flex-direction: column; }
+.workspaceBar, .workspaceControls, .demoNav, .folioLogo, .sessionAction, .traceTitle {
+  display: flex;
+  align-items: center;
+}
+.workspaceBar {
+  flex: none;
+  gap: clamp(14px, 2vw, 36px);
+  background: white;
+  padding: 12px 2.4vw;
+  border-bottom: 1px solid var(--line);
+}
+.folioLogo { gap: 9px; font-size: 21px; letter-spacing: -.7px; font-weight: 750; line-height: 1.05; }
+.folioLogo small, .workspaceIdentity small {
+  margin-top: 3px;
+  display: block;
+  font-size: 11px;
+  white-space: nowrap;
+  font-weight: 500;
+  color: #576680;
+  letter-spacing: .1px;
+}
+.demoNav { gap: 2px; }
+.demoNav button, .sessionAction {
+  font-size: 13px;
+  color: #526179;
+  white-space: nowrap;
+  border-radius: 8px;
+  padding: 9px clamp(8px, .84vw, 15px);
+  font-weight: 600;
+}
+.demoNav button:hover, .sessionAction:hover { background: #f3f5fa; color: var(--ink); }
+.demoNav button[aria-current=page] { background: var(--tint); color: #394bb8; }
+.sessionAction { gap: 6px; padding: 8px; text-decoration: none; }
+.sessionAction svg.MuiSvgIcon-root { font-size: 20px; }
+.workspaceControls { margin-left: auto; gap: 4px; min-width: 0; }
+.workspaceIdentity { font-size: 13px; line-height: 1.2; font-weight: 650; padding-left: 14px; margin-left: 6px; border-left: 1px solid var(--line); max-width: 145px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workspaceControls > select {
+  font-size: 13px;
+  max-width: 175px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #d5dce9;
+  border-radius: 8px;
+  margin-right: 6px;
+  font-weight: 550;
+}
+.authWorkspace { display: block; flex: 1; min-height: 0; overflow: auto; }
+.authWorkspace > .app { display: flex; height: 100%; flex-direction: column; }
+.authWorkspace .app > main { height: auto; flex: 1; min-height: 0; width: 100%; margin: 0 auto; }
+.app > header { flex: none; height: 49px; flex-wrap: nowrap; gap: 14px; }
+.app > header nav {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  order: 0;
+  gap: clamp(15px, 1.6vw, 30px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.app > header nav button { font-size: 13px; }
+.app > header .account { flex: none; }
+.app > header .account b { width: 29px; height: 29px; }
+.sessionError { padding: 12px 2.4vw; background: #fff5f5; color: #991b1b; }
+.workspaceNotice { padding: 36px; margin: 8vh auto; background: white; max-width: 540px; border: 1px solid var(--line); border-radius: 16px; }
+.workspaceNotice h2 { margin: 0; }
+.workspaceNotice p { color: #566580; }
+.traceDialog {
+  width: min(840px, 96vw);
+  max-height: 84dvh;
+  border: 0;
+  border-radius: 15px;
+  padding: 0 24px 12px;
+  color: var(--ink);
+  box-shadow: 0 16px 70px #0e153338;
+}
+.traceDialog::backdrop { background: #14213a66; }
+.traceTitle { gap: 16px; position: sticky; top: 0; background: white; padding: 18px 0 6px; }
+.traceTitle h2 { margin: 0 auto 0 0; font-size: 19px; }
+.traceTitle button { color: var(--blue); padding: 4px; }
+.traceDialog p { color: #55647c; font-size: 13px; }
+.traceDialog ol { list-style: none; margin: 0; padding: 0; }
+.traceDialog li { display: grid; gap: 14px; align-items: baseline; grid-template-columns: 58px 1fr 50px 68px; font-size: 13px; padding: 12px 0; border-top: 1px solid var(--line); }
+.traceDialog b { color: var(--blue); font-size: 12px; }
+.traceDialog small, .traceDialog strong { text-align: right; }
+.traceDialog .ok { color: #127058; }
+.traceDialog .bad { color: #ae372a; }
+@media (max-width: 1110px) {
+  .sessionAction span { display: none; }
+  .workspaceControls > select { max-width: 132px; }
+  .app > header .account b, .app > header .account span, .app > header .account > svg { display: none; }
+}
+@media (max-width: 935px) {
+  .workspaceBar { flex-wrap: wrap; padding: 9px 14px 6px; gap: 6px; }
+  .demoNav { order: 3; width: 100%; overflow-x: auto; }
+  .demoNav button { padding: 8px 12px; }
+  .app > header { height: 42px; padding: 0 14px; }
+  .app > header nav { gap: 16px; }
+  .app > header nav button { font-size: 12px; }
+}
+@media (max-width: 600px) {
+  .authContainer { padding: 14px; }
+  .authCard { padding: 24px 18px; }
+  .authHeader { margin-bottom: 18px; }
+  .authForm { gap: 14px; }
+  .workspaceIdentity, .folioLogo > svg { display: none; }
+  .sessionAction { padding: 6px; }
+  .workspaceControls { gap: 2px; }
+  .workspaceControls > select { max-width: min(33vw, 155px); margin-right: 0; }
+  .demoNav button { font-size: 12px; padding: 8px 7px; flex: auto; }
+  .app > header { gap: 10px; }
+  .traceDialog { padding: 0 14px 10px; }
+  .traceDialog li { grid-template-columns: 1fr auto auto; gap: 6px; }
+  .traceDialog code { grid-row: 2; grid-column: span 3; }
+}
+
+.app .practiceStart { padding: 10px 14px; color: #384bb5; background: white; border: 1px solid #c8d1fa; font-weight: 600; font-size: 13px; border-radius: 9px; }
+.app .practiceStart:hover { background: var(--tint); }
+@media (max-width: 730px) {
+  .app .heading:has(.practiceStart) { height: auto; flex-wrap: wrap; padding: 13px 0; gap: 8px; }
+  .app .period:has(.practiceStart) { width: 100%; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .app .practiceStart { padding: 8px; font-size: 12px; }
+}

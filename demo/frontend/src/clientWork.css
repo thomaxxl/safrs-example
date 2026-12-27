@@ -1,0 +1,128 @@
+.clientWork {
+  width: min(100%, 1360px);
+  margin: 0 auto;
+  padding: clamp(18px, 2.4vw, 36px) clamp(14px, 2.4vw, 34px) 48px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.clientWork svg.MuiSvgIcon-root { font-size: 19px; flex: none; }
+.clientWork h2 { font-size: 17px; margin: 0; letter-spacing: -.35px; }
+.workHeading, .workToolbar, .workActions, .workPagination, .workSave,
+.workNotice, .workIdentity p, .workApi summary {
+  display: flex;
+  align-items: center;
+}
+.workHeading { justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+.workHeading p, .workEditor p, .workApi p { color: var(--sub); margin-top: 5px; }
+.clientWork .workPrimary {
+  background: var(--blue);
+  color: white;
+  border-radius: 9px;
+  font-weight: 600;
+  padding: 10px 16px;
+  white-space: nowrap;
+}
+.clientWork .workPrimary:hover:not(:disabled) { background: #3547ac; color: white; }
+.workColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 29%, 370px);
+  align-items: start;
+  gap: 20px;
+}
+.workPanel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 2px 6px #20334e04;
+}
+.workToolbar, .workPagination { padding: 15px 20px; gap: 10px; }
+.workToolbar h2 { margin-right: auto; }
+.workToolbar h2 span {
+  font-size: 12px;
+  vertical-align: 1px;
+  padding: 3px 8px;
+  background: var(--tint);
+  color: var(--blue);
+  border-radius: 6px;
+  margin-left: 4px;
+}
+.clientWork select, .clientWork input {
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid #d6deea;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background-color: white;
+  font-size: 13px;
+  font-weight: 500;
+}
+.clientWork select:disabled { cursor: default; }
+.workIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: #64728a;
+}
+.workIcon:hover:not(:disabled) { background: var(--tint); }
+.workComplete { color: #187965; background: #e8f7f2; }
+.workComplete:hover:not(:disabled) { color: #12604f; background: #d3efe5; }
+.workDelete:hover:not(:disabled) { color: #a73432; background: #fff0ef; }
+.workRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-top: 1px solid var(--line);
+}
+.workIdentity h3 { margin: 2px 0; font-size: 15px; font-weight: 640; }
+.workIdentity p { color: var(--sub); font-size: 12px; gap: 6px; margin-top: 5px; }
+.workIdentity p svg.MuiSvgIcon-root { font-size: 14px; }
+.workActions { gap: 3px; justify-content: flex-end; }
+.clientWork select.workStatus { border: none; min-height: 34px; font-weight: 600; }
+.clientWork select.workStatus-open { color: #4a5a72; background-color: #f0f3f8; }
+.clientWork select.workStatus-in_progress { color: #3c50bb; background-color: var(--tint); }
+.clientWork select.workStatus-done { color: #146d5c; background-color: #e8f7f2; }
+.workPagination { border-top: 1px solid var(--line); padding-block: 10px; gap: 4px; }
+.workPagination span { margin-right: auto; color: var(--sub); font-size: 13px; }
+.workSide { min-width: 0; display: grid; gap: 16px; }
+.workEditor { padding: 20px; display: grid; gap: 17px; }
+.workEditor p { margin: -10px 0 0; font-size: 13px; }
+.workEditor label { min-width: 0; font-size: 13px; font-weight: 600; display: grid; gap: 6px; }
+.workEditor select, .workEditor input { width: 100%; padding: 10px; font-weight: 400; }
+.workSave { justify-content: flex-end; gap: 16px; }
+.workSave button:only-child { flex: 1; }
+.workApi { padding: 17px 20px; font-size: 13px; }
+.workApi summary { color: var(--blue); cursor: pointer; gap: 8px; font-weight: 600; }
+.workApi summary::-webkit-details-marker { display: none; }
+.workApi summary::after { content: "+"; margin-left: auto; font-size: 17px; }
+.workApi[open] summary::after { content: "−"; }
+.workApi p { margin-block: 12px; }
+.workApi code { display: block; margin-top: 5px; padding: 9px; color: #394b83; font-size: 12px; background: #f3f5ff; border-radius: 6px; }
+.workNotice, .workAlert { padding: 10px 14px; border-radius: 9px; margin-bottom: 14px; }
+.workNotice { color: #146854; background: #e3f6ee; gap: 7px; }
+.workAlert { color: #8b2a25; background: #fff0ee; }
+.workEmpty { padding: 42px 18px; text-align: center; color: var(--sub); border-top: 1px solid var(--line); }
+.workEmpty button { color: var(--blue); font-weight: 600; }
+@media (max-width: 1040px) {
+  .workRow { grid-template-columns: minmax(0, 1fr) auto; gap: 11px; }
+  .workIdentity { grid-column: 1 / -1; }
+  .clientWork select.workStatus { width: min(120px, 100%); }
+}
+@media (max-width: 780px) {
+  .workColumns { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .workHeading { align-items: flex-start; margin-bottom: 15px; gap: 8px; }
+  .workHeading h1 { font-size: 24px; }
+  .workHeading p { font-size: 13px; }
+  .workHeading .workPrimary { padding: 9px 11px; font-size: 13px; }
+  .workToolbar, .workRow, .workPagination { padding-inline: 14px; }
+  .workEditor { scroll-margin-block: 14px; }
+  .workActions { gap: 4px; }
+  .workIcon { width: 36px; height: 36px; }
+}
+@media (max-width: 370px) {
+  .workToolbar { flex-wrap: wrap; }
+  .workRow { grid-template-columns: 1fr; }
+  .workActions { justify-content: flex-start; }
+}
