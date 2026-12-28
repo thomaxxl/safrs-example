@@ -22,7 +22,7 @@ and unavailable.
 
 ## Select the source checkout
 
-By default, the launcher stages the pinned safrs/ submodule. To exercise a
+The test commands stage the pinned safrs/ submodule by default. The [Folio demo](demo/README.md) mounts the selected Python package directly. To exercise a
 separate working tree, set SAFRS_SOURCE to its path. Alternatively, place
 that path in a local .safrs-source file, which Git ignores. The environment
 variable takes precedence. Uncommitted and nonignored untracked source files
@@ -142,4 +142,9 @@ rejected or excluded, and symlinks cannot escape the selected source checkout.
 http://127.0.0.1:5658. Use `--backend flask --port 5659` for Flask. It includes
 client-scoped users and accountants, admin role/assignment management, accounting
 review workflows, task CRUD and an API explorer. See [demo/README.md](demo/README.md)
-for the public demo accounts, data provenance and persistent-state behavior.
+for demo accounts, host setup and state migration.
+
+Edit the demo or shared Folio files on the host. Python reloads automatically.
+Refresh after Vite finishes bundling frontend edits. Docker reuses the images
+until dependency inputs change. Per-port data lives outside the repository at
+`~/.local/share/safrs-example/folio/<port>/state/` by default.

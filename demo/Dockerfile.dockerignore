@@ -1,12 +1,7 @@
 **
 !constraints.txt
-!demo/
-!demo/**
-**/node_modules
-**/dist
-**/__pycache__
-**/.env*
-**/.git
-**/.venv
-**/*.sqlite*
-**/state
+!demo/requirements.txt
+!demo/frontend/package.json
+!demo/frontend/package-lock.json
+!demo/vendor/safrs-jsonapi-client/package.json
+!demo/vendor/safrs-jsonapi-client/package-lock.json

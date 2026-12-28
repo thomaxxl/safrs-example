@@ -41,7 +41,7 @@ Finding.suppliers follows the supplier links on cited records. Finding.transacti
 
 ## Shared review contracts
 
-The frontend uses the same `folio/provider.ts` in both hosts. Accounting injects its key-bearing local transport and the Docker demo injects its session-aware transport. Both hosts install the vendored client from `demo/vendor/safrs-jsonapi-client`. The demo uses the SAFRS checkout staged by its launcher. The local host keeps the backend version above.
+The frontend uses the same `folio/provider.ts` in both hosts. Accounting injects its key-bearing local transport and the Docker demo injects its session-aware transport. Both hosts use the vendored client from `demo/vendor/safrs-jsonapi-client`. The demo watches the mounted client source and the selected SAFRS package. The local host keeps the backend version above.
 
 `Period.document_summary` is a read-only RPC for full progress and type counts during incremental loads. The document list respects the selected dates and the queue uses all rows with related findings. The provider requests rows from Document and applies the grouped period and related filter for the queue. The local mode always requests fresh pages on reentry. Only the authenticated host reuses list pages after a session and assignment check.
 

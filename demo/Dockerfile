@@ -1,23 +1,19 @@
+# Development images contain only the dependency layers. Compose supplies the code.
 FROM node:22-bookworm-slim AS ui
-WORKDIR /demo
-COPY demo/vendor/ vendor/
-RUN cd vendor/safrs-jsonapi-client && npm ci --no-audit --no-fund && npm run build
-COPY demo/frontend/ frontend/
-RUN cd frontend && npm ci --no-audit --no-fund && npm run build
+WORKDIR /app/demo/vendor/safrs-jsonapi-client
+COPY demo/vendor/safrs-jsonapi-client/package*.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+WORKDIR /app/demo/frontend
+COPY demo/frontend/package*.json ./
+RUN npm ci --no-audit --no-fund
+USER node
+CMD ["node", "node_modules/vite/bin/vite.js", "build", "--configLoader", "runner", "--watch", "--outDir", "/out", "--emptyOutDir"]
 
-FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app/checkout:/app/demo/backend DEMO_STATE=/state
-WORKDIR /app
-COPY constraints.txt /tmp/constraints.txt
-COPY --from=checkout / /app/checkout/
-COPY demo/requirements.txt /tmp/demo-requirements.txt
-RUN pip install --no-cache-dir -c /tmp/constraints.txt '/app/checkout[fastapi,test]' -r /tmp/demo-requirements.txt && pip check
-COPY demo/backend/ /app/demo/backend/
-COPY demo/fixtures/ /app/demo/fixtures/
-COPY demo/tests/ /app/demo/tests/
-COPY --from=ui /demo/frontend/dist/ /app/demo/frontend/dist/
-RUN useradd --uid 10001 --create-home folio && mkdir /state && chown folio:folio /state && chmod 700 /state && cd /app/checkout && sha256sum --quiet -c package.sha256 && python -c "import safrs; assert safrs.__file__ == '/app/checkout/safrs/__init__.py'"
-USER folio
+FROM python:3.12-slim AS web
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/pycache PYTHONPATH=/app/checkout:/app/demo/backend DEMO_STATE=/state
+COPY constraints.txt demo/requirements.txt /tmp/
+RUN pip install --no-cache-dir -c /tmp/constraints.txt -r /tmp/requirements.txt && pip check
 WORKDIR /app/demo/backend
+USER 10001:10001
 EXPOSE 8000
-CMD ["python","-m","uvicorn","app:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--reload", "--reload-dir", "/app/demo/backend", "--reload-dir", "/app/checkout/safrs"]

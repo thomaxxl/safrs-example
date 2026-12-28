@@ -121,6 +121,41 @@ nav button {
   position: relative;
   color: #606d82;
 }
+nav button svg.reviewChevron {
+  display: block !important;
+  margin-left: -5px;
+}
+nav button[aria-expanded="true"] .reviewChevron {
+  transform: rotate(180deg);
+}
+.reviewMenu.MuiPaper-root {
+  margin-top: 4px;
+  min-width: 182px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 26px #14213a24;
+}
+.reviewMenu .MuiMenu-list {
+  padding: 5px;
+}
+.reviewMenu .MuiMenuItem-root {
+  gap: 10px;
+  min-height: 41px;
+  border-radius: 7px;
+  padding-inline: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+.reviewMenu .MuiMenuItem-root.Mui-selected {
+  color: var(--blue);
+  background: var(--tint);
+}
+.reviewMenu .MuiMenuItem-root.Mui-focusVisible {
+  outline: 2px solid #667af7;
+  outline-offset: -2px;
+}
 nav .active,
 .tabs .active,
 .foot .active {
@@ -1112,12 +1147,31 @@ dialog::backdrop {
   margin: 0 12px;
   flex: none;
 }
-@media (max-width: 980px) {
+@media (min-width: 821px) and (max-width: 980px) {
   .gallerybar {
     flex-wrap: wrap;
   }
+}
+@media (max-width: 980px) {
   .gallerybar .scope {
     margin: 5px 12px;
+  }
+}
+@media (max-width: 359px) {
+  .gallerybar .tools {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .gallerybar .search > svg {
+    display: none;
+  }
+  .gallerybar .search,
+  .gallerybar .tabs,
+  .gallerybar .tabs button {
+    padding-inline: 5px;
+  }
+  .gallerybar .tools > select {
+    font-size: 12px;
   }
 }
 .light .fitted {

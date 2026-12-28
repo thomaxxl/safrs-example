@@ -1,2 +1,18 @@
 argon2-cffi==25.1.0
 PyMuPDF==1.28.2
+# Runtime and test dependencies for the mounted SAFRS package (see constraints.txt).
+Flask
+Flask-SQLAlchemy
+PyYAML
+SQLAlchemy
+Flask-RESTful
+flask-restful-swagger-2
+flask-swagger-ui
+Flask-Cors
+fastapi[standard]
+pytest
+httpx
+hypothesis
+jsonschema
+logicbank
+packaging

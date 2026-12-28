@@ -1,25 +1,61 @@
+x-runtime: &runtime
+  user: "${DEMO_UID:?Use ./run.sh demo}:${DEMO_GID:?Use ./run.sh demo}"
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pull_policy: never
+
+x-code: &code
+  type: bind
+  read_only: true
+  bind: {create_host_path: false}
+
 services:
+  ui:
+    <<: *runtime
+    image: safrs-folio-ui:${DEMO_UI_TAG:?Use ./run.sh demo}
+    build: {context: .., dockerfile: demo/Dockerfile, target: ui}
+    network_mode: none
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "500"
+    volumes:
+      - {<<: *code, source: ./frontend/src, target: /app/demo/frontend/src}
+      - {<<: *code, source: ./frontend/index.html, target: /app/demo/frontend/index.html}
+      - {<<: *code, source: ./frontend/tsconfig.json, target: /app/demo/frontend/tsconfig.json}
+      - {<<: *code, source: ./frontend/vite.config.ts, target: /app/demo/frontend/vite.config.ts}
+      - {<<: *code, source: ./vendor/safrs-jsonapi-client/src, target: /app/demo/vendor/safrs-jsonapi-client/src}
+      - <<: *code
+        source: ${DEMO_DIR:?Use ./run.sh demo}/dist
+        target: /out
+        read_only: false
   web:
-    build:
-      context: ..
-      dockerfile: demo/Dockerfile
-      additional_contexts:
-        checkout: ${SAFRS_STAGE:?Use ./run.sh demo}
-    image: safrs-accounting-demo:local
+    <<: *runtime
+    image: safrs-folio-web:${DEMO_WEB_TAG:?Use ./run.sh demo}
+    build: {context: .., dockerfile: demo/Dockerfile, target: web}
     ports:
       - "127.0.0.1:${DEMO_PORT:-5658}:8000"
     environment:
       DEMO_BACKEND: ${DEMO_BACKEND:-fastapi}
       DEMO_ORIGIN: http://127.0.0.1:${DEMO_PORT:-5658}
+      WATCHFILES_FORCE_POLLING: "true"
+      WATCHFILES_POLL_DELAY_MS: "500"
     volumes:
-      - state:/state
-    init: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
+      - {<<: *code, source: ./backend, target: /app/demo/backend}
+      - {<<: *code, source: ./tests, target: /app/demo/tests}
+      - {<<: *code, source: ./fixtures, target: /app/demo/fixtures}
+      - <<: *code
+        source: ${SAFRS_PACKAGE:?Use ./run.sh demo}
+        target: /app/checkout/safrs
+      - <<: *code
+        source: ${DEMO_DIR}/dist
+        target: /app/demo/frontend/dist
+      - <<: *code
+        source: ${DEMO_DIR}/state
+        target: /state
+        read_only: false
     healthcheck:
-      test: [CMD, python, -c, "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/healthz',headers={'Host':os.environ['DEMO_ORIGIN'].split('://')[1]}))"]
+      test: [CMD, python, -c, "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/',headers={'Host':os.environ['DEMO_ORIGIN'].split('://')[1]}))"]
       interval: 10s
       timeout: 3s
       start_period: 60s
-volumes:
-  state:

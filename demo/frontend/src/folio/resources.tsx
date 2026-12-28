@@ -24,6 +24,8 @@ import Ledger from "@mui/icons-material/MenuBookOutlined";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useDataProvider, useGetOne, useGetList } from "react-admin";
 import type { Schema } from "safrs-jsonapi-client";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
 import Inbox from "@mui/icons-material/InboxOutlined";
 import Files from "@mui/icons-material/FolderOpenRounded";
 import Flag from "@mui/icons-material/FlagOutlined";
@@ -135,11 +137,72 @@ const sections = {
   gallery: { label: "Gallery", icon: Grid },
 };
 type Section = keyof typeof sections;
-const navigation = Object.keys(sections) as Section[];
+const navigation = [
+  "dashboard", "review", "income", "costs", "suppliers", "transactions", "documents",
+] as const;
+const reviewSections: Section[] = ["queue", "findings", "reports"];
 function initialSection(): Section {
   const view = new URLSearchParams(location.search).get("view");
-  return navigation.find((key) => key === view) ?? "dashboard";
+  return (Object.keys(sections) as Section[]).find((key) => key === view) ?? "dashboard";
 }
+
+function ReviewMenu({ section, jump }: {
+  section: Section;
+  jump: (next: Section) => void;
+}) {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const close = () => setAnchor(null);
+  useEffect(close, [section]);
+  return (
+    <>
+      <button
+        className={reviewSections.includes(section) ? "active" : ""}
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        aria-controls={anchor ? "review-sections" : undefined}
+        onClick={(event) => setAnchor(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            setAnchor(event.currentTarget);
+          }
+        }}
+      >
+        <Inbox />
+        Review
+        <Down className="reviewChevron" />
+      </button>
+      <Menu
+        anchorEl={anchor}
+        open={!!anchor}
+        onClose={close}
+        slotProps={{
+          list: { id: "review-sections", "aria-label": "Review" },
+          paper: { className: "reviewMenu" },
+        }}
+      >
+        {reviewSections.map((key) => {
+          const { label, icon: Icon } = sections[key];
+          return (
+            <MenuItem
+              key={key}
+              selected={section === key}
+              aria-current={section === key ? "page" : undefined}
+              onClick={() => {
+                close();
+                jump(key);
+              }}
+            >
+              <Icon fontSize="small" />
+              {label}
+            </MenuItem>
+          );
+        })}
+      </Menu>
+    </>
+  );
+}
+
 const kinds: Record<string, string> = {
   sales_invoice: "Customer invoice",
   possible_income: "Possible customer invoice",
@@ -1861,6 +1924,8 @@ export function Workspace({ schema, dirty }: {
   const [section, setSection] = useState<Section>(initialSection);
   const [tiles, setTiles] = useState(false);
   const trade = section === "income" || section === "costs";
+  // Keep the gallery route for existing bookmarks and its media-specific loader.
+  const activeSection = section === "gallery" ? "documents" : section;
   const resource =
     (
       {
@@ -2202,6 +2267,16 @@ export function Workspace({ schema, dirty }: {
       setSection(i);
     }
   }
+  function switchLayout(showGallery: boolean) {
+    if (grid === showGallery) return;
+    change(() => {
+      setSlide(-1);
+      setMobile(false);
+      setFormat("");
+      if (trade) setTiles(showGallery);
+      else setSection(showGallery ? "gallery" : "documents");
+    });
+  }
   function pick(r: Row) {
     if (selected?.id === r.id || ok()) {
       if (selected?.id !== r.id) dirty.current = false;
@@ -2283,11 +2358,14 @@ export function Workspace({ schema, dirty }: {
         )}
         <nav aria-label="Accounting sections">
           {navigation.map((i) => {
+            if (i === "review")
+              return <ReviewMenu key={i} section={section} jump={jump} />;
             const { label: s, icon: Icon } = sections[i];
             return (
               <button
                 key={i}
-                className={section === i ? "active" : ""}
+                className={activeSection === i ? "active" : ""}
+                aria-current={activeSection === i ? "page" : undefined}
                 onClick={() => jump(i)}
               >
                 <Icon />
@@ -2322,7 +2400,7 @@ export function Workspace({ schema, dirty }: {
               {current?.company}
             </div>
             <h1>
-              {sections[section].label}{" "}
+              {sections[activeSection].label}{" "}
               {section !== "dashboard" && section !== "suppliers" && (
                 <span className="count">
                   {((section === "findings" || section === "transactions")
@@ -2335,7 +2413,7 @@ export function Workspace({ schema, dirty }: {
             {dashboard && practice && current !== practice && (
               <button className="practiceStart" onClick={openPractice}>Practice reconciliation</button>
             )}
-            {trade && (
+            {(trade || activeSection === "documents") && (
               <div
                 className="layouts"
                 role="group"
@@ -2344,15 +2422,9 @@ export function Workspace({ schema, dirty }: {
                 {[List, Grid].map((Icon, index) => (
                   <button
                     key={index}
-                    aria-pressed={tiles === !!index}
+                    aria-pressed={grid === !!index}
                     title={index ? "Grid view" : "List view"}
-                    onClick={() => {
-                      if (tiles !== !!index && ok()) {
-                        reset();
-                        setMobile(false);
-                        setTiles(!!index);
-                      }
-                    }}
+                    onClick={() => switchLayout(!!index)}
                   >
                     <Icon />
                     {index ? "Gallery" : "List"}
@@ -2479,6 +2551,9 @@ export function Workspace({ schema, dirty }: {
                       onChange={(e) => change(() => setKind(e.target.value))}
                     >
                       <option value="">All types</option>
+                      {kind && types && !types.includes(kind) && (
+                        <option value={kind}>{pretty(kind)}</option>
+                      )}
                       {[...(types || [])]
                         .sort()
                         .map((k) => (

@@ -35,6 +35,8 @@ For confidential review on macOS, double-click **Review private.command** or run
 
 ## Review a run
 
+Open **Review** in the header to choose **Review queue**, **Findings** or **Reports**. In **Documents**, switch between **List** and **Gallery**. Gallery bookmarks still work.
+
 - Select an annual, quarterly or monthly run. The app loads the latest complete run for each period on startup. A run can include evidence through a later reporting cutoff. Documents and Gallery initially show the selected month or quarter and undated records. **Include other dates** shows all retained evidence.
 - **Review queue** shows source records explicitly referenced by findings. **Findings** shows the issue, supporting evidence and note editor together. Switch between documents with the selector or arrows above the preview. The controls below the preview move between pages within one PDF. A separate message identifies actions without linked evidence. **Documents** includes bank and ledger rows. Use search, type and status filters to narrow the list.
 - [Income](http://127.0.0.1:5173/?view=income) groups customer invoices and issued credit notes. [Costs](http://127.0.0.1:5173/?view=costs) groups supplier invoices, receipts, supplier credits and refunds. Both include unpaid items. Both open in List view with details. Choose Gallery for image and PDF thumbnails. Bank and ledger entries remain under Documents.

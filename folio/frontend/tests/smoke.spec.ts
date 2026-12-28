@@ -13,6 +13,88 @@ async function reconcile(page: Page, state: string) {
   await page.getByLabel("Reconciliation type").selectOption(state);
   await applyFilters(page);
 }
+async function openDocumentGallery(page: Page) {
+  await page.getByRole("navigation", { name: "Accounting sections" })
+    .getByRole("button", { name: "Documents" }).click();
+  await page.getByRole("group", { name: "Document layout" })
+    .getByRole("button", { name: "Gallery" }).click();
+}
+
+test("Review menu groups the queue, findings and reports and supports keyboard navigation", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Accounting sections" });
+  const trigger = nav.getByRole("button", { name: "Review", exact: true });
+  const menu = page.getByRole("menu", { name: "Review" });
+  await expect(trigger).toBeVisible();
+  await expect(nav.getByRole("button", { name: /Review queue|Findings|Reports|Gallery/ })).toHaveCount(0);
+  await trigger.press("ArrowDown");
+  await expect(menu.getByRole("menuitem")).toHaveText(["Review queue", "Findings", "Reports"]);
+  await expect(menu.getByRole("menuitem", { name: "Review queue" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("h1")).toContainText("Findings");
+  await expect(trigger).toHaveClass(/active/);
+  await trigger.click();
+  await expect(menu.getByRole("menuitem", { name: "Findings" })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  for (const [label, view] of [["Reports", "reports"], ["Review queue", "queue"]]) {
+    await trigger.click();
+    await menu.getByRole("menuitem", { name: label }).click();
+    await expect(page.locator("h1")).toContainText(label);
+    await expect(page).toHaveURL(new RegExp("view=" + view));
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  }
+});
+
+test("mobile Documents switches layouts and keeps filters and gallery bookmarks", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?view=queue");
+  const nav = page.getByRole("navigation", { name: "Accounting sections" });
+  const docs = nav.getByRole("button", { name: "Documents" });
+  const layout = page.getByRole("group", { name: "Document layout" });
+  await nav.getByRole("button", { name: "Review", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Reports" }).click();
+  await expect(page.locator("h1")).toContainText("Reports");
+  await docs.click();
+  const search = page.getByPlaceholder("Search documents");
+  await search.fill("Shop");
+  await page.getByLabel("Filter by type").selectOption("receipt");
+  await expect(page.locator(".row")).toHaveCount(1);
+  await layout.getByRole("button", { name: "Gallery" }).click();
+  await expect(page.locator(".tile")).toHaveCount(1);
+  await expect(search).toHaveValue("Shop");
+  await expect(page.getByLabel("Filter by type")).toHaveValue("receipt");
+  await expect(docs).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("h1")).toContainText("Documents");
+  await expect(page).toHaveURL(/view=gallery/);
+  await page.getByLabel("File format").selectOption("pdf");
+  await expect(page.locator(".tile")).toHaveCount(0);
+  await layout.getByRole("button", { name: "List" }).click();
+  await expect(page.locator(".row")).toHaveCount(1);
+  await expect(search).toHaveValue("Shop");
+  await expect(page).toHaveURL(/view=documents/);
+  await page.goBack();
+  await expect(page.getByLabel("File format")).toHaveValue("pdf");
+  await page.reload();
+  await expect(layout.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".tile")).toHaveCount(2);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.locator(".gallerybar").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test("canceling a layout or review change keeps the document draft", async ({ page }) => {
+  await page.goto("/?view=documents");
+  await page.locator("#note").fill("Unsaved review note");
+  page.on("dialog", dialog => dialog.dismiss());
+  await page.getByRole("group", { name: "Document layout" }).getByText("Gallery").click();
+  await expect(page.getByTitle("List view")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Reports" }).click();
+  await expect(page.locator("#note")).toHaveValue("Unsaved review note");
+  await expect(page).toHaveURL(/view=documents/);
+});
+
 test("review evidence, reopen and inspect a PDF and image", async ({
   page,
 }) => {
@@ -52,7 +134,7 @@ test("review evidence, reopen and inspect a PDF and image", async ({
   await expect(page.locator("#note")).toHaveValue("Verify identity");
   await page.getByText("Reopen review").click();
   await expect(page.locator(".row")).toHaveCount(0);
-  await page.getByText("Gallery", { exact: true }).first().click();
+  await openDocumentGallery(page);
   await expect(page.locator(".thumb img")).toHaveCount(2);
   await page.getByLabel("File format").selectOption("pdf");
   const tile = page.locator(".tile");
@@ -622,7 +704,7 @@ test("Back and Forward restore a filtered transaction list and gallery preview",
   await page.goBack();
   await expect(page.locator(".txnHeader")).toBeVisible();
   await expect(page.locator(".row")).toHaveCount(1);
-  await page.locator("nav").getByText("Gallery").click();
+  await openDocumentGallery(page);
   await page.locator(".galleryState.candidate").click();
   await expect(page.locator("dialog .sheet img")).toBeVisible();
   await page.getByText("Open review").click();
@@ -634,8 +716,12 @@ test("Back and Forward restore a filtered transaction list and gallery preview",
     page.getByRole("dialog", { name: "Document preview" }),
   ).toHaveCount(0);
   await page.goBack();
+  await expect(page).toHaveURL(/view=documents/);
+  await page.goBack();
   await expect(page.locator(".txnHeader")).toBeVisible();
   await expect(page.locator(".row")).toHaveCount(1);
+  await page.goForward();
+  await expect(page).toHaveURL(/view=documents/);
   await page.goForward();
   await expect(page.locator(".galleryState.candidate")).toBeVisible();
 });

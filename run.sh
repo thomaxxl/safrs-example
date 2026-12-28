@@ -176,8 +176,8 @@ prepare_environment() {
       local_colima_home=$(cat .safrs-colima-home)
       local_colima_profile=$(cat .safrs-colima-profile)
       mkdir -p "$local_colima_home"
-      COLIMA_HOME="$local_colima_home" LIMA_HOME="$local_colima_home/_lima" colima start "$local_colima_profile" \
-        --activate=false --mount none --cpu 4 --memory 4 --disk 24
+      # Preserve the configured profile's existing development shares.
+      COLIMA_HOME="$local_colima_home" LIMA_HOME="$local_colima_home/_lima" colima start "$local_colima_profile" --activate=false
     elif [ "$ctx" = colima-safrs ]; then
       colima start safrs --activate=false --mount none --cpu 4 --memory 4 --disk 24
     else

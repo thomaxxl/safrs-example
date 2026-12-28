@@ -7,12 +7,15 @@ From the repository root:
 ./run.sh demo --backend flask --port 5659
 ```
 
-Open the exact address printed by the launcher, normally
-http://127.0.0.1:5658. The service binds to loopback. `Ctrl+C` stops the server;
-its Docker volume retains accounts, assignments and review work. Flask and
-FastAPI expose the same models and workflows. Different ports have separate
-state volumes. A second launcher for an active port exits without stopping the
-running demo. Do not expose these public demo accounts to the Internet.
+Open the printed address, normally http://127.0.0.1:5658, after Vite and
+the API finish starting. The server binds to loopback. Ctrl+C stops both
+watchers and keeps your data. FastAPI and Flask use the same workflows.
+Each port has its own data. A second launcher for an active port exits without
+interrupting it. Keep these public demo accounts on localhost.
+
+Use **Review** for **Review queue**, **Findings** and **Reports**.
+In **Documents**, choose **Gallery** for thumbnails or **List** for rows.
+You can still open existing `?view=gallery` bookmarks.
 
 | Username | Password | Access |
 | --- | --- | --- |
@@ -35,13 +38,69 @@ roles, reset passwords, create clients, grant and revoke accountant assignments.
 API explorer offers scoped query examples. Interactive API documentation is at
 `/docs`, with the active adapter's schema at `/jsonapi.json`.
 
+## Develop on the host
+
+Run the same launcher from the repository root. The first run builds Python
+and Node dependencies. Later runs reuse the images by a digest of the Docker
+build files, Python requirements and constraints, or npm manifests and locks.
+After changing a dependency, stop and start the launcher to install it.
+
+| Edit on the host | What happens |
+| --- | --- |
+| `demo/backend/`, including `folio/` | Uvicorn reloads the API automatically. |
+| The selected SAFRS checkout’s `safrs/` package | The same watcher reloads both adapter types. |
+| `demo/frontend/src/` and `demo/vendor/safrs-jsonapi-client/src/` | Vite rebundles the browser app. Refresh when it reports completion. |
+| `demo/tests/` | Run the tests again in the existing web container. |
+| `demo/fixtures/` | Use a fresh port to seed a different synthetic dataset. Existing databases retain their own records. |
+
+Both watchers poll for changes so edits cross VM file shares. The UI builder
+has no network and writes only the generated `dist/` directory on the host.
+The web container serves it on the same origin as the API. Restart after
+editing Vite configuration, Docker configuration or launcher files.
+
+### Source selection and file sharing
+
+`SAFRS_SOURCE` selects a checkout, followed by the ignored `.safrs-source`
+file and then the repository's `safrs/` submodule. The launcher prints the
+resolved package directory. The demo mounts only this package and the
+app's required code, tests and fixtures read-only. Keep private files out
+of these directories. The local Accounting playbook and user settings
+are separate from Docker.
+
+Docker must be able to bind the host paths at their original locations.
+On Colima, share the following directories with the selected profile.
+The default profile's automatic startup uses these shares. For an existing
+VM with sharing disabled, configure the three mounts and restart the VM
+when other workloads can be stopped.
+
+- This repository's `demo/` directory, read-only
+- The selected checkout's `safrs/` package directory, read-only
+- `~/.local/share/safrs-example/folio/` or the chosen `FOLIO_DEMO_HOME`, writable
+
+### Saved demo state
+
+By default the host directory for the FastAPI example is
+`~/.local/share/safrs-example/folio/5658/state/`. The Flask example uses
+`5659/state/`. The state includes the SQLite database, signing key and
+session store. Keep the parent and per-port directories owner-only (0700).
+Use `FOLIO_DEMO_HOME` to choose another dedicated directory outside this
+checkout. Never point it at private books or share it between concurrent
+instances on the same port.
+
+When `state/` is absent, the launcher checks for the old
+`safrs-demo-<port>_state` volume in that Docker context. It copies a stopped
+volume once through a read-only mount, checks both SQLite databases and
+retains the original volume. Further writes go to the host only. Stop the
+launcher before backing up or restoring the entire state directory. To
+start fresh without touching an existing dataset, choose an unused port.
+
 ## Shared Folio source
 
 This directory owns the [Folio workspace](frontend/src/folio/) and [ledger package](backend/folio/). The [local Folio host](../folio/README.md) uses those same directories through internal relative links. Keep them in this checkout when packaging or backing it up. Docker builds independently and only uses fictional fixtures. Never add a link or mount from the demo back into a private workspace.
 
 The React entry point supplies session checks and the SAFRS transport. The local playbook host supplies its own transport and an optional dashboard comparison. Both hosts use the same React-admin provider setup, ledger views, notes, corrections, matches and exports. The Python host binds resource permissions and period features in `backend/folio_adapter.py`. Each host owns its storage, evidence checks, write authorization and transactions. The demo keeps the client predicates, audit log and fictional export label. No mode is selected from a URL or imported data.
 
-For changes to these directories run both demo adapters below and, when working alongside Accounting, run `./verify.sh` in the sibling `folio` directory. Keep source changes separate from sample volumes and private data.
+For changes to these directories run both demo adapters below and, when working alongside Accounting, run `./verify.sh` in the sibling `folio` directory. Keep synthetic state and private data separate.
 
 ## Five-minute walkthrough
 
@@ -66,7 +125,7 @@ For changes to these directories run both demo adapters below and, when working 
    workspace and support tasks. Only the two sample companies include ledgers.
 
 The practice case is one separate period per sample company, added once on
-startup, including to older demo volumes. It has a synthetic invoice, movement
+startup, including to older demo databases. It has a synthetic invoice, movement
 and match suggestion. As with other reviews, the result persists across restarts.
 It does not change the 17 imported periods, their balances or any source files.
 
@@ -133,16 +192,18 @@ is not patched by the demo.
 
 ## Verification
 
-The synthetic tests in `tests/` include large pages, summary authorization,
-queue ordering, supplier relationships and sparse includes. Run them in the
-built image once with `DEMO_BACKEND=fastapi` and once with `DEMO_BACKEND=flask`.
-Override the image's Compose project label so an active demo launcher cannot
-mistake the test container exiting for its own server stopping.
+Run the host checks from the repository root with Python 3.12.
 
 ```sh
-docker run --rm --label com.docker.compose.project=folio-demo-tests --tmpfs /state:uid=10001,gid=10001,mode=0700 \
-  -e DEMO_BACKEND=fastapi safrs-accounting-demo:local \
-  python -m pytest -c /dev/null /app/demo/tests -q
+python3.12 -B -m unittest demo.launcher_tests demo.host_tests
+```
+
+With a demo running, select the launcher's Docker context and adjust the
+port to match the instance. Run this for each adapter. The tests use a
+temporary synthetic database inside the web container.
+
+```sh
+docker exec -w /tmp safrs-demo-5658-web-1 python -m pytest -c /dev/null -p no:cacheprovider /app/demo/tests -q
 ```
 
 The general SAFRS coverage and deep fuzz suites remain separate from this demo.

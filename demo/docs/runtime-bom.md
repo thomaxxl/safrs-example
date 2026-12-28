@@ -1,16 +1,14 @@
 # Runtime sources
 
-- SAFRS: the launcher stages the designated local working checkout using the
-  existing `stage-source.py` privacy filters and SHA-256 manifest. The build verifies
-  the manifest. The console records its exact revision. No framework patch is
-  included in this demo.
-- Folio frontend/models/metadata: copied from the user-designated Accounting
-  review app. Preserve its existing layout and canonical adapter behavior.
-- `safrs-jsonapi-client`: approved materialization is `demo/vendor/safrs-jsonapi-client`,
-  copied from the Accounting review app's local source materialization. Installed
-  through `file:../vendor/safrs-jsonapi-client`. No floating Git/archive dependency.
-  The vendor's MIT license is retained. This deliberately reproduces the designated
-  existing frontend instead of refreshing to an unreviewed newer client.
+- SAFRS comes from a read-only bind of the selected checkout's `safrs/` package.
+  The launcher prints the host path. The Python image contains its dependencies.
+- Folio's shared UI and ledger are in `demo/frontend/src/folio` and
+  `demo/backend/folio`. Both app hosts read those files.
+- Vite uses the mounted TypeScript in `demo/vendor/safrs-jsonapi-client/src`.
+  npm dependencies come from the checked-in manifests and locks.
+- The API mounts the synthetic fixtures read-only. Only the API has access to
+  the writable per-port state. The Vite watcher writes to a separate host
+  directory served read-only by the API.
 - SessionStore: copied from the designated Pokebot dashboard source, without
   configuration, keys, stores, account data or team/session content.
 - Python 3.12 and Node 22 build stages. Existing repository constraints pin common
